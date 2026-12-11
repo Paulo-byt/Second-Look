@@ -1,0 +1,85 @@
+import type { Action, Channel, PatternType, SenderType } from "@/lib/extract/schema";
+
+/** Plain-English UI labels for extraction values. */
+export const SENDER_LABEL: Record<SenderType, string> = {
+  bank: "Bank",
+  courier: "Courier or delivery",
+  government: "Government agency",
+  telecom: "Mobile network",
+  employer: "Employer or recruiter",
+  family_or_friend: "Family or friend",
+  crypto: "Crypto or investment",
+  retailer: "Shop or retailer",
+  other: "Other",
+  unknown: "Not stated",
+};
+
+export const CHANNEL_LABEL: Record<Channel, string> = {
+  sms: "SMS",
+  email: "Email",
+  whatsapp: "WhatsApp",
+  dm: "Social media DM",
+  unknown: "Not sure",
+};
+
+export const ACTION_LABEL: Record<Action, string> = {
+  click_link: "Click a link",
+  call_number: "Call a number",
+  reply: "Reply",
+  pay: "Pay a fee",
+  send_money: "Send money",
+  share_code: "Share a code (OTP, PIN)",
+  share_personal_info: "Share personal details",
+  install_app: "Install an app",
+  other: "Something else",
+};
+
+export const PATTERN_LABEL: Record<PatternType, string> = {
+  urgency: "Urgency",
+  secrecy: "Secrecy",
+  new_number: "New number",
+  threat: "Threat",
+  prize: "Prize or reward",
+  too_good_to_be_true: "Too good to be true",
+  payment_redirect: "Payment to a new account",
+  credential_request: "Asks for codes or passwords",
+  impersonation: "Impersonation",
+};
+
+/** Actions that hand something to the sender. */
+export const RISKY_ACTIONS: ReadonlySet<Action> = new Set([
+  "pay",
+  "send_money",
+  "share_code",
+  "share_personal_info",
+  "install_app",
+]);
+
+export function languageName(code: string): string | null {
+  if (!code || code === "und") return null;
+  if (code === "pcm") return "Nigerian Pidgin";
+  try {
+    return new Intl.DisplayNames(["en"], { type: "language" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+export function countryName(code: string | null): string | null {
+  if (!code) return null;
+  try {
+    return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+export function formatAmount(currency: string | null, value: number | null): string | null {
+  if (value === null) return null;
+  if (!currency) return value.toLocaleString("en");
+  try {
+    return new Intl.NumberFormat("en", { style: "currency", currency, currencyDisplay: "code", minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(value);
+  } catch {
+    return `${currency} ${value.toLocaleString("en")}`;
+  }
+}

@@ -2,21 +2,23 @@
 
 import { ArrowRight, CircleAlert, ImagePlus, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ClipboardEvent, type FormEvent } from "react";
-import { ACCEPTED_IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_TEXT_CHARS } from "@/lib/check/limits";
-import { EXAMPLE_MESSAGES, SAMPLE_MESSAGE } from "@/lib/check/mock";
+import { EXAMPLES } from "@/lib/check/examples";
+import { MAX_ORIGINAL_IMAGE_BYTES, MAX_TEXT_CHARS } from "@/lib/check/limits";
 import type { CheckResponse } from "@/lib/check/types";
-import { VERDICT_LABEL } from "@/lib/check/types";
+import { ImagePrepError, prepareScreenshot } from "@/lib/image/downscale";
 import { Button, Card, Chip, Eyebrow } from "@/components/ui";
 import { ResultSkeleton, ResultView } from "./ResultView";
 
 type State =
   | { phase: "idle" }
-  | { phase: "loading" }
-  | { phase: "done"; result: CheckResponse; message: string }
+  | { phase: "loading"; slow: boolean }
+  | { phase: "done"; result: CheckResponse }
   | { phase: "error"; error: string };
 
 /** Minimum time the skeleton shows, so results don't flash in. */
-const MIN_LOADING_MS = 900;
+const MIN_LOADING_MS = 700;
+/** After this, tell the user the AI is slow rather than leave them guessing. */
+const SLOW_AFTER_MS = 6000;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -27,6 +29,7 @@ function formatBytes(n: number) {
 export function Checker() {
   const [text, setText] = useState("");
   const [image, setImage] = useState<File | null>(null);
+  const [preparing, setPreparing] = useState(false);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [state, setState] = useState<State>({ phase: "idle" });
 
@@ -38,36 +41,49 @@ export function Checker() {
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
+  const loadingStarted = state.phase === "loading";
   useEffect(() => {
-    if (state.phase !== "loading") return;
+    if (!loadingStarted) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     resultsRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-  }, [state.phase]);
+    const t = setTimeout(() => setState((s) => (s.phase === "loading" ? { phase: "loading", slow: true } : s)), SLOW_AFTER_MS);
+    return () => clearTimeout(t);
+  }, [loadingStarted]);
 
-  function pickImage(file: File | undefined) {
+  async function pickImage(file: File | undefined) {
     if (!file) return;
-    if (!(ACCEPTED_IMAGE_TYPES as readonly string[]).includes(file.type)) {
-      setFieldError("Screenshots must be PNG, JPEG, WebP or GIF.");
+    if (!file.type.startsWith("image/")) {
+      setFieldError("That isn't an image. Add a screenshot (PNG, JPEG or WebP), or paste the text.");
       return;
     }
-    if (file.size > MAX_IMAGE_BYTES) {
-      setFieldError(`That image is ${formatBytes(file.size)}. The limit is 5 MB.`);
+    if (file.size > MAX_ORIGINAL_IMAGE_BYTES) {
+      setFieldError(`That image is ${formatBytes(file.size)}. Try a screenshot under 25 MB, or paste the text.`);
       return;
     }
     setFieldError(null);
-    setImage(file);
+    setPreparing(true);
+    try {
+      // Shrink in the browser: longest side 2000px, ~85% WebP/JPEG, aiming under 1.5 MB.
+      setImage(await prepareScreenshot(file));
+    } catch (err) {
+      setImage(null);
+      setFieldError(err instanceof ImagePrepError ? err.message : "Couldn't read that image. Try another, or paste the text.");
+    } finally {
+      setPreparing(false);
+    }
   }
 
   function onPaste(e: ClipboardEvent<HTMLTextAreaElement>) {
     const file = Array.from(e.clipboardData.files).find((f) => f.type.startsWith("image/"));
     if (file) {
       e.preventDefault();
-      pickImage(file);
+      void pickImage(file);
     }
   }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (preparing) return;
     const message = text.trim();
     if (!message && !image) {
       setFieldError("Paste a message or add a screenshot first.");
@@ -78,7 +94,7 @@ export function Checker() {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
-    setState({ phase: "loading" });
+    setState({ phase: "loading", slow: false });
 
     let body: BodyInit;
     let headers: HeadersInit | undefined;
@@ -97,13 +113,13 @@ export function Checker() {
         fetch("/api/check", { method: "POST", body, headers, signal: controller.signal }),
         wait(MIN_LOADING_MS),
       ]);
-      const data = (await res.json()) as CheckResponse | { error: string };
+      const data = (await res.json().catch(() => ({ error: "" }))) as CheckResponse | { error: string };
       if (!res.ok || "error" in data) {
-        setState({ phase: "error", error: "error" in data ? data.error : "Something went wrong. Try again." });
+        const error = "error" in data && data.error ? data.error : "Something went wrong. Please try again.";
+        setState({ phase: "error", error });
         return;
       }
-      // Phase 0: the API returns a fixed sample, so mark up the sample message, not the input.
-      setState({ phase: "done", result: data, message: data.mock ? SAMPLE_MESSAGE : message });
+      setState({ phase: "done", result: data });
     } catch (err) {
       if ((err as Error).name === "AbortError") return;
       setState({ phase: "error", error: "Couldn't reach the checker. Check your connection and try again." });
@@ -168,14 +184,22 @@ export function Checker() {
               <input
                 ref={fileRef}
                 type="file"
-                accept={ACCEPTED_IMAGE_TYPES.join(",")}
+                accept="image/*"
                 hidden
                 onChange={(e) => {
                   pickImage(e.target.files?.[0]);
                   e.target.value = "";
                 }}
               />
-              {image ? (
+              {preparing ? (
+              <div
+                role="status"
+                className="shimmer flex min-h-11 items-center gap-2 rounded-button border border-border px-3.5 text-[0.9375rem] text-muted"
+              >
+                <ImagePlus aria-hidden className="size-4" />
+                Preparing screenshot…
+              </div>
+            ) : image ? (
                 <div className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-button border border-border bg-surface-2 pl-3.5 sm:flex-none">
                   <ImagePlus aria-hidden className="size-4 shrink-0 text-muted" />
                   <span className="min-w-0 truncate text-[0.9375rem] text-text-2">{image.name}</span>
@@ -198,7 +222,7 @@ export function Checker() {
                   </span>
                 </Button>
               )}
-              <Button type="submit" size="lg" disabled={loading} className="ml-auto min-w-36 flex-1 sm:flex-none">
+              <Button type="submit" size="lg" disabled={loading || preparing} className="ml-auto min-w-36 flex-1 sm:flex-none">
                 {loading ? "Checking…" : "Check it"}
                 <ArrowRight aria-hidden className="size-4.5" />
               </Button>
@@ -213,7 +237,7 @@ export function Checker() {
         <div className="mt-10 text-center">
           <Eyebrow>Try an example</Eyebrow>
           <div className="mt-4 flex flex-wrap justify-center gap-2.5">
-            {EXAMPLE_MESSAGES.map((ex) => (
+            {EXAMPLES.map((ex) => (
               <Chip
                 key={ex.label}
                 onClick={() => {
@@ -232,19 +256,20 @@ export function Checker() {
       <div ref={resultsRef} className="mx-auto w-full max-w-page scroll-mt-6 px-5 sm:px-8">
         <p role="status" className="sr-only">
           {state.phase === "loading" && "Checking the message."}
-          {state.phase === "done" && `Result ready: ${VERDICT_LABEL[state.result.verdict]}.`}
+          {state.phase === "done" &&
+            (state.result.aiStatus === "ok" ? "Message read. Results below." : "The AI is busy. Showing what we found without it.")}
           {state.phase === "error" && state.error}
         </p>
         {state.phase !== "idle" && (
           <div className="pt-16 sm:pt-20" aria-busy={loading}>
-            {state.phase === "loading" && <ResultSkeleton />}
+            {state.phase === "loading" && <ResultSkeleton slow={state.slow} />}
             {state.phase === "error" && (
               <Card className="flex items-start gap-3 p-5 text-base text-text-2">
                 <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0 text-muted" />
                 {state.error}
               </Card>
             )}
-            {state.phase === "done" && <ResultView result={state.result} message={state.message} />}
+            {state.phase === "done" && <ResultView result={state.result} />}
           </div>
         )}
       </div>

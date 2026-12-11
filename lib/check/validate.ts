@@ -31,7 +31,7 @@ function checkText(raw: unknown): { text?: string } | ParseResult {
 export async function parseCheckRequest(request: Request): Promise<ParseResult> {
   const length = Number(request.headers.get("content-length") ?? "0");
   if (Number.isFinite(length) && length > MAX_BODY_BYTES) {
-    return fail(413, "Upload is too large. Images can be up to 5 MB.");
+    return fail(413, "That upload is too large. Screenshots can be up to 4 MB. Try a smaller image or paste the text instead.");
   }
 
   const type = (request.headers.get("content-type") ?? "").toLowerCase();
@@ -69,7 +69,7 @@ export async function parseCheckRequest(request: Request): Promise<ParseResult> 
         return fail(415, "Screenshots must be PNG, JPEG, WebP or GIF.");
       }
       if (image.size > MAX_IMAGE_BYTES) {
-        return fail(413, "Image is too large. The limit is 5 MB.");
+        return fail(413, "That screenshot is over 4 MB. Try a smaller image, or paste the text instead.");
       }
       file = image;
     } else if (typeof image === "string" && image.length > 0) {

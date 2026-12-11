@@ -20,6 +20,8 @@ on Vercel Hobby. API routes do all server work. Gemini via `@google/genai`, mode
 Icons: `lucide-react` only. Product name and tagline live only in `lib/brand.ts`.
 
 Commands: `npm run dev` · `npm test` · `npm run typecheck` · `npm run lint` · `npm run build`
+Live (opt-in, uses the daily Gemini quota, never part of `npm test`): `npm run eval:extract` ·
+`npm run cache:examples` · `npm run models`
 
 ## Non-negotiable rules
 
@@ -44,6 +46,19 @@ h) **Replies (summary, what to do) match the message's language and register**, 
 i) **The design system below is mandatory.** No off-system colours, fonts or radii. Tailwind's
    default palette/fonts/radii/shadows are reset in `app/globals.css`, so they don't exist.
 j) **Keep dev-server RAM low** (machine has ~8 GB). No heavy dependencies without asking.
+
+## Reading messages (Phase 1)
+
+- **Messages are hostile input.** Rules live only in the system instruction (`lib/extract/prompt.ts`);
+  the message is fenced with a fresh random nonce; the model gets no tools and must answer in the
+  zod schema. Nothing in a message may change instructions, tools or output format. Keep the
+  injection tests in `tests/extract/extract.test.ts` passing.
+- Regex finds (`lib/extract/regex.ts`) are never dropped; the model can't add links, numbers or
+  quotes that aren't in the text (`lib/extract/merge.ts`).
+- Gemini 3+: no temperature/top_p/top_k, no prefilled model turns; `store: false`. Models come from
+  `GEMINI_MODEL` / `GEMINI_FALLBACK_MODEL` only. On failure: fallback once, then regex-only `aiStatus: "busy"`.
+- Unit tests mock Gemini; no network in `npm test`. Bump `PROMPT_VERSION` when the prompt or schema
+  changes, then rerun `npm run cache:examples`.
 
 ## Design system: "forensic night"
 
@@ -73,7 +88,9 @@ Source of truth: `app/globals.css` (`@theme`). `lib/design-tokens.ts` mirrors it
 
 - `app/`: pages (`/`, `/styleguide`) and API routes (`/api/health`, `/api/check`)
 - `components/ui/`: design-system components; `components/checker/`: paste form + results
-- `lib/tools/`: one file per tool + shared type; `lib/agent/`: the agent (Phase 1)
-- `lib/check/`: request validation, response types, Phase 0 sample case
+- `lib/extract/`: message reading (regex pre-pass, Gemini, merge); `lib/usage.ts`: request counter
+- `lib/tools/`: one file per tool + shared type; `lib/agent/`: the agent (verdict, next phases)
+- `lib/check/`: request validation, response types, example chips + cache, styleguide specimen
+- `scripts/*.live.ts`: opt-in live scripts (`vitest.live.config.mts`)
 - `data/official-sites.json`: curated official sites (schema in `data/README.md`); `data/demo/`
 - `tests/`: Vitest; `docs/DECISIONS.md`: decisions log

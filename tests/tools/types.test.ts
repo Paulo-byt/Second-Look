@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MOCK_CHECK_RESPONSE, SAMPLE_MESSAGE } from "@/lib/check/mock";
+import { SAMPLE_MESSAGE, SPECIMEN } from "@/lib/check/specimen";
 import { tools } from "@/lib/tools";
 import { isToolResult, toolResult, TOOL_KINDS, TOOL_STATUSES, type ToolResult } from "@/lib/tools/types";
 
@@ -58,15 +58,15 @@ describe("tool stubs", () => {
   });
 });
 
-describe("Phase 0 sample case", () => {
+describe("styleguide specimen", () => {
   it("uses only valid ToolResults, both kinds", () => {
-    expect(MOCK_CHECK_RESPONSE.evidence.every(isToolResult)).toBe(true);
-    const kinds = new Set(MOCK_CHECK_RESPONSE.evidence.map((e) => e.kind));
+    expect(SPECIMEN.evidence.every(isToolResult)).toBe(true);
+    const kinds = new Set(SPECIMEN.evidence.map((e) => e.kind));
     expect(kinds).toEqual(new Set(["fact", "pattern"]));
   });
 
   it("highlights only exact quotes from the sample message", () => {
-    for (const h of MOCK_CHECK_RESPONSE.highlights) expect(SAMPLE_MESSAGE).toContain(h.quote);
+    for (const h of SPECIMEN.highlights) expect(SAMPLE_MESSAGE).toContain(h.quote);
   });
 
   it("only links to reserved .example domains, which can never exist", () => {
@@ -76,7 +76,7 @@ describe("Phase 0 sample case", () => {
   });
 
   it("never calls anything safe or definitely real", () => {
-    const text = JSON.stringify(MOCK_CHECK_RESPONSE).replace(/Safe Browsing/g, "");
+    const text = JSON.stringify(SPECIMEN).replace(/Safe Browsing/g, "");
     expect(text).not.toMatch(/\bsafe\b/i);
     expect(text).not.toMatch(/definitely real/i);
   });

@@ -16,14 +16,14 @@ import {
   Tag,
   VerdictBanner,
 } from "@/components/ui";
-import { MOCK_CHECK_RESPONSE, SAMPLE_MESSAGE } from "@/lib/check/mock";
+import { SAMPLE_MESSAGE, SPECIMEN } from "@/lib/check/specimen";
 import { colorGroups, radii } from "@/lib/design-tokens";
 import type { ToolResult } from "@/lib/tools/types";
 
 export const metadata: Metadata = { title: "Design system" };
 
-const ev = MOCK_CHECK_RESPONSE.evidence;
-const marks = MOCK_CHECK_RESPONSE.highlights.map((h) => ({ quote: h.quote, tone: h.status, label: h.reason }));
+const ev = SPECIMEN.evidence;
+const marks = SPECIMEN.highlights.map((h) => ({ quote: h.quote, tone: h.status, label: h.reason }));
 const patternGreen: ToolResult = {
   name: "Warning patterns",
   kind: "pattern",
@@ -241,7 +241,7 @@ export default function StyleguidePage() {
 
         <Section id="sg-verdict" title="Verdict banners" note="Never “safe”. The green verdict always says it isn't a guarantee.">
           <div className="space-y-4">
-            <VerdictBanner verdict="likely_scam" summary={MOCK_CHECK_RESPONSE.summary} evidence={ev} />
+            <VerdictBanner verdict="likely_scam" summary={SPECIMEN.summary} evidence={ev} />
             <VerdictBanner
               verdict="suspicious"
               summary="Some things don't add up. The sender's number isn't one the company lists, but we couldn't confirm more."

@@ -31,21 +31,26 @@ async function expectError(req: Request, status: number) {
 }
 
 describe("POST /api/check: valid input", () => {
-  it("returns the final response shape for JSON text", async () => {
-    const res = await POST(json({ text: "Your parcel is on hold, pay $1.99" }));
+  it("returns the Phase 1 response shape for JSON text (AI off in tests, so regex-only)", async () => {
+    const res = await POST(json({ text: "  Your parcel is on hold, pay $1.99 at parcel-fee.example/pay  " }));
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
     const body = await res.json();
 
-    expect(VERDICTS).toContain(body.verdict);
-    expect(typeof body.summary).toBe("string");
-    expect(typeof body.language).toBe("string");
-    expect(Array.isArray(body.whatToDo)).toBe(true);
-    expect(body.whatToDo.length).toBeGreaterThan(0);
-    expect(body.whatToDo.every((s: unknown) => typeof s === "string")).toBe(true);
-    expect(body.evidence.length).toBeGreaterThan(0);
+    // Checks and verdict come in Phase 2/3: nothing is invented meanwhile.
+    expect(body.verdict === null || VERDICTS.includes(body.verdict)).toBe(true);
+    expect(body.verdict).toBeNull();
+    expect(body.summary).toBeNull();
+    expect(body.whatToDo).toEqual([]);
+    expect(body.evidence).toEqual([]);
     expect(body.evidence.every(isToolResult)).toBe(true);
-    expect(body.mock).toBe(true);
+    expect(body).not.toHaveProperty("mock");
+
+    expect(body.aiStatus).toBe("busy");
+    expect(body.message).toEqual({ text: "Your parcel is on hold, pay $1.99 at parcel-fee.example/pay", source: "text" });
+    expect(body.claims.links.map((l: { host: string }) => l.host)).toEqual(["parcel-fee.example"]);
+    expect(body.claims.amounts).toEqual([{ raw: "$1.99", currency: "USD", value: 1.99, source: "regex" }]);
+    expect(Array.isArray(body.highlights)).toBe(true);
   });
 
   it("accepts multipart with text only", async () => {
@@ -56,7 +61,7 @@ describe("POST /api/check: valid input", () => {
     expect((await POST(multipart({ image: png(1024) }))).status).toBe(200);
   });
 
-  it("accepts an image of exactly 5 MB", async () => {
+  it("accepts an image of exactly 4 MB", async () => {
     expect((await POST(multipart({ image: png(MAX_IMAGE_BYTES) }))).status).toBe(200);
   });
 
@@ -73,7 +78,14 @@ describe("POST /api/check: validation", () => {
   it("rejects non-string text", () => expectError(json({ text: 42 }), 400));
   it("rejects text over the limit", () => expectError(json({ text: "a".repeat(MAX_TEXT_CHARS + 1) }), 413));
   it("rejects an empty multipart form", () => expectError(multipart({ text: "" }), 400));
-  it("rejects an image over 5 MB", () => expectError(multipart({ image: png(MAX_IMAGE_BYTES + 1) }), 413));
+  it("rejects an image over 4 MB with a friendly message", async () => {
+    const res = await POST(multipart({ image: png(MAX_IMAGE_BYTES + 1) }));
+    expect(res.status).toBe(413);
+    expect((await res.json()).error).toMatch(/over 4 MB.*paste the text/i);
+  });
+  it("keeps the server limit under Vercel Hobby's 4.5 MB body cap", () => {
+    expect(MAX_IMAGE_BYTES).toBeLessThan(4.5 * 1024 * 1024);
+  });
   it("rejects a non-image upload", () =>
     expectError(multipart({ image: new File(["%PDF"], "doc.pdf", { type: "application/pdf" }) }), 415));
   it("rejects `image` sent as a string", () => expectError(multipart({ image: "data:image/png;base64,AAAA" }), 400));

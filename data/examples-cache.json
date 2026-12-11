@@ -1,0 +1,311 @@
+{
+  "promptVersion": "extract-v4",
+  "entries": {
+    "courier-fee": {
+      "verdict": null,
+      "summary": null,
+      "whatToDo": [],
+      "language": "en",
+      "evidence": [],
+      "highlights": [
+        {
+          "quote": "Pay within 12 hours",
+          "status": "amber",
+          "reason": "Creates artificial urgency",
+          "evidenceRef": "warning-patterns"
+        },
+        {
+          "quote": "A redelivery fee of ₦850 is required.",
+          "status": "red",
+          "reason": "Demands unexpected payment",
+          "evidenceRef": "warning-patterns"
+        },
+        {
+          "quote": "https://swiftparcel-redelivery.example/ng/track?ref=SPN4471",
+          "status": "red",
+          "reason": "Suspicious delivery link",
+          "evidenceRef": "link-follower"
+        }
+      ],
+      "message": {
+        "text": "SwiftParcel NG: Your package could not be delivered due to an incomplete address. A redelivery fee of ₦850 is required. Pay within 12 hours here: https://swiftparcel-redelivery.example/ng/track?ref=SPN4471 or your parcel will be returned to sender.",
+        "source": "text"
+      },
+      "claims": {
+        "language": "en",
+        "channelGuess": "sms",
+        "claimedSender": {
+          "name": "SwiftParcel NG",
+          "type": "courier",
+          "countryHint": "NG"
+        },
+        "links": [
+          {
+            "raw": "https://swiftparcel-redelivery.example/ng/track?ref=SPN4471",
+            "url": "https://swiftparcel-redelivery.example/ng/track?ref=SPN4471",
+            "host": "swiftparcel-redelivery.example",
+            "obfuscated": false,
+            "source": "both"
+          }
+        ],
+        "phoneNumbers": [],
+        "emails": [],
+        "amounts": [
+          {
+            "raw": "₦850",
+            "currency": "NGN",
+            "value": 850,
+            "source": "both"
+          }
+        ],
+        "requestedActions": [
+          "click_link",
+          "pay"
+        ],
+        "patterns": [
+          {
+            "type": "urgency",
+            "quote": "Pay within 12 hours"
+          },
+          {
+            "type": "payment_redirect",
+            "quote": "A redelivery fee of ₦850 is required."
+          }
+        ]
+      },
+      "aiStatus": "ok"
+    },
+    "bvn-suspended": {
+      "verdict": null,
+      "summary": null,
+      "whatToDo": [],
+      "language": "en",
+      "evidence": [],
+      "highlights": [
+        {
+          "quote": "your BVN has been suspended",
+          "status": "red",
+          "reason": "False account suspension claim"
+        },
+        {
+          "quote": "your account will be restricted in 24hrs",
+          "status": "amber",
+          "reason": "Creates artificial urgency",
+          "evidenceRef": "warning-patterns"
+        },
+        {
+          "quote": "Verify here: bvn-update-portal[.]example/verify",
+          "status": "red",
+          "reason": "Suspicious link to external portal",
+          "evidenceRef": "link-follower"
+        },
+        {
+          "quote": "avoid permanent blocking",
+          "status": "amber",
+          "reason": "Threatening language",
+          "evidenceRef": "warning-patterns"
+        }
+      ],
+      "message": {
+        "text": "Dear Customer, your BVN has been suspended due to incomplete KYC and your account will be restricted in 24hrs. Verify here: bvn-update-portal[.]example/verify to avoid permanent blocking. - Zenara Bank",
+        "source": "text"
+      },
+      "claims": {
+        "language": "en",
+        "channelGuess": "sms",
+        "claimedSender": {
+          "name": "Zenara Bank",
+          "type": "bank",
+          "countryHint": "NG"
+        },
+        "links": [
+          {
+            "raw": "bvn-update-portal[.]example/verify",
+            "url": "bvn-update-portal.example/verify",
+            "host": "bvn-update-portal.example",
+            "obfuscated": true,
+            "source": "both"
+          }
+        ],
+        "phoneNumbers": [],
+        "emails": [],
+        "amounts": [],
+        "requestedActions": [
+          "click_link",
+          "share_personal_info"
+        ],
+        "patterns": [
+          {
+            "type": "urgency",
+            "quote": "your account will be restricted in 24hrs"
+          },
+          {
+            "type": "threat",
+            "quote": "to avoid permanent blocking"
+          },
+          {
+            "type": "impersonation",
+            "quote": "Zenara Bank"
+          }
+        ]
+      },
+      "aiStatus": "ok"
+    },
+    "mum-new-number": {
+      "verdict": null,
+      "summary": null,
+      "whatToDo": [],
+      "language": "pcm",
+      "evidence": [],
+      "highlights": [
+        {
+          "quote": "new number",
+          "status": "amber",
+          "reason": "Unexpected new contact method",
+          "evidenceRef": "warning-patterns"
+        },
+        {
+          "quote": "15k sharp sharp",
+          "status": "red",
+          "reason": "Request for money"
+        },
+        {
+          "quote": "urgent matter",
+          "status": "amber",
+          "reason": "Creates false sense of urgency",
+          "evidenceRef": "warning-patterns"
+        },
+        {
+          "quote": "No tell your papa",
+          "status": "red",
+          "reason": "Asks for secrecy",
+          "evidenceRef": "warning-patterns"
+        }
+      ],
+      "message": {
+        "text": "Na Mummy dey talk o. My phone don spoil, na this my new number. Abeg send me 15k sharp sharp for one urgent matter, I go explain later. No tell your papa. Send am to Opay 0803 000 0001.",
+        "source": "text"
+      },
+      "claims": {
+        "language": "pcm",
+        "channelGuess": "sms",
+        "claimedSender": {
+          "name": "Mummy",
+          "type": "family_or_friend",
+          "countryHint": "NG"
+        },
+        "links": [],
+        "phoneNumbers": [
+          {
+            "raw": "0803 000 0001",
+            "e164": "+2348030000001",
+            "country": "NG",
+            "valid": true,
+            "source": "both"
+          }
+        ],
+        "emails": [],
+        "amounts": [
+          {
+            "raw": "15k",
+            "currency": "NGN",
+            "value": 15000,
+            "source": "both"
+          }
+        ],
+        "requestedActions": [
+          "send_money"
+        ],
+        "patterns": [
+          {
+            "type": "new_number",
+            "quote": "na this my new number"
+          },
+          {
+            "type": "urgency",
+            "quote": "urgent matter"
+          },
+          {
+            "type": "secrecy",
+            "quote": "No tell your papa"
+          }
+        ]
+      },
+      "aiStatus": "ok"
+    },
+    "job-upfront-fee": {
+      "verdict": null,
+      "summary": null,
+      "whatToDo": [],
+      "language": "en",
+      "evidence": [],
+      "highlights": [
+        {
+          "quote": "pay a one-time training fee of ₦12,500",
+          "status": "red",
+          "reason": "Asks for upfront payment for a job",
+          "evidenceRef": "warning-patterns"
+        },
+        {
+          "quote": "no experience needed",
+          "status": "amber",
+          "reason": "Suspiciously easy job offer",
+          "evidenceRef": "warning-patterns"
+        }
+      ],
+      "message": {
+        "text": "Hello, I'm Grace from BrightPath Recruitment. You have been shortlisted for a remote data entry role paying $450 weekly, no experience needed. To secure your slot, pay a one-time training fee of ₦12,500 today. Chat with HR on WhatsApp: +44 7700 900123.",
+        "source": "text"
+      },
+      "claims": {
+        "language": "en",
+        "channelGuess": "unknown",
+        "claimedSender": {
+          "name": "BrightPath Recruitment",
+          "type": "employer",
+          "countryHint": "NG"
+        },
+        "links": [],
+        "phoneNumbers": [
+          {
+            "raw": "+44 7700 900123",
+            "e164": "+447700900123",
+            "country": null,
+            "valid": false,
+            "source": "both"
+          }
+        ],
+        "emails": [],
+        "amounts": [
+          {
+            "raw": "$450",
+            "currency": "USD",
+            "value": 450,
+            "source": "both"
+          },
+          {
+            "raw": "₦12,500",
+            "currency": "NGN",
+            "value": 12500,
+            "source": "both"
+          }
+        ],
+        "requestedActions": [
+          "pay",
+          "call_number"
+        ],
+        "patterns": [
+          {
+            "type": "too_good_to_be_true",
+            "quote": "remote data entry role paying $450 weekly, no experience needed"
+          },
+          {
+            "type": "payment_redirect",
+            "quote": "pay a one-time training fee of ₦12,500 today"
+          }
+        ]
+      },
+      "aiStatus": "ok"
+    }
+  }
+}
