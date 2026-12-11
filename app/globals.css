@@ -1,0 +1,167 @@
+@import "tailwindcss";
+
+/*
+ * Second Look design system: "forensic night".
+ * Dark, restrained, high-end. Colour only on evidence.
+ * Tailwind's default palette, fonts, radii and shadows are reset below, so
+ * off-system values simply don't exist as utilities (CLAUDE.md rule i).
+ * lib/design-tokens.ts mirrors the colours for /styleguide; a test keeps them in sync.
+ */
+
+@theme {
+  --color-*: initial;
+  --font-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+
+  /* Surfaces */
+  --color-bg: #0B0C0E;
+  --color-surface: #111316;
+  --color-surface-2: #14171A;
+  --color-raised: #171A1E;
+
+  /* Lines */
+  --color-hairline: #1F2226;
+  --color-border: #23262B;
+  --color-border-strong: #2C3035;
+
+  /* Text */
+  --color-text: #ECEBE6;
+  --color-text-2: #D9D8D3;
+  --color-muted: #A3A5A8;
+  --color-subtle: #8C8F93;
+  --color-faint: #6F7276;
+
+  /* Evidence. Tints = same colour at 12% alpha; edges at 40%. */
+  --color-red: #FF5A3C;
+  --color-red-text: #FF7A60;
+  --color-red-tint: rgb(255 90 60 / 0.12);
+  --color-red-edge: rgb(255 90 60 / 0.4);
+  --color-amber: #F2B544;
+  --color-amber-tint: rgb(242 181 68 / 0.12);
+  --color-amber-edge: rgb(242 181 68 / 0.4);
+  --color-green: #4CC38A;
+  --color-green-tint: rgb(76 195 138 / 0.12);
+  --color-green-edge: rgb(76 195 138 / 0.4);
+
+  /* Radii */
+  --radius-control: 12px;
+  --radius-button: 14px;
+  --radius-button-lg: 16px;
+  --radius-card: 20px;
+  --radius-card-lg: 22px;
+  --radius-panel: 30px;
+
+  /* Depth */
+  --shadow-hero: 0 30px 80px rgba(0, 0, 0, 0.45);
+
+  /* Type */
+  --text-display: clamp(2.6rem, 1.2rem + 5vw, 5.25rem);
+  --text-display--line-height: 1;
+  --text-display--letter-spacing: -0.045em;
+  --text-display--font-weight: 600;
+  --text-label: 0.75rem;
+  --text-label--line-height: 1.2;
+  --text-label--letter-spacing: 0.09em;
+  --text-detail: 0.8125rem;
+  --text-detail--line-height: 1.5;
+  --tracking-display: -0.045em;
+  --tracking-heading: -0.03em;
+  --tracking-serif: -0.01em;
+  --tracking-label: 0.09em;
+
+  /* Layout */
+  --container-page: 75rem;
+  --container-hero: 50rem;
+
+  /* Motion */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-rise: rise 300ms var(--ease-out-soft) both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: -100% 0;
+    }
+  }
+}
+
+/* Fonts come from next/font variables set on <html> (app/layout.tsx). */
+@theme inline {
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-serif: var(--font-instrument-serif), ui-serif, Georgia, serif;
+}
+
+/* Shimmer skeleton surface. A moving highlight, not a decorative wash. */
+@utility shimmer {
+  background-color: var(--color-surface-2);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(236 235 230 / 0.05) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--color-bg);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: var(--color-red-tint);
+    color: var(--color-text);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-text);
+    outline-offset: 3px;
+  }
+
+  textarea::placeholder,
+  input::placeholder {
+    color: var(--color-subtle);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

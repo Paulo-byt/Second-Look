@@ -1,0 +1,79 @@
+# Second Look: standing rules
+
+Solo entry for Zura Hack: Beta Edition (AI & agents track). Deadline **Sun 20 Dec 2026, 11:59 pm WAT**.
+All code is written during the hackathon (started 7 Dec 2026). $0 budget: free tiers only.
+
+@AGENTS.md
+
+## Product
+
+People paste a suspicious message (SMS, email, WhatsApp, DM) or upload a screenshot. An AI agent
+extracts the message's claims, verifies them with tools, and returns a verdict
+(Likely scam / Suspicious / No red flags found), evidence cards the user can verify, and what to do now.
+Global: any country, any brand.
+
+## Stack
+
+Next.js 16 (App Router, Turbopack, Cache Components) + TypeScript + Tailwind v4, one project, deployed
+on Vercel Hobby. API routes do all server work. Gemini via `@google/genai`, model ID from
+`GEMINI_MODEL` (from Phase 1). Vitest (node environment). Fonts via `next/font/google`.
+Icons: `lucide-react` only. Product name and tagline live only in `lib/brand.ts`.
+
+Commands: `npm run dev` · `npm test` · `npm run typecheck` · `npm run lint` · `npm run build`
+
+## Non-negotiable rules
+
+a) **Never load, render or execute a suspicious page.** Link following = manual redirects only
+   (`redirect: "manual"`, max 5 hops, 4 s timeout per hop), read headers only, never the body.
+b) **Official websites/contacts come ONLY from `data/official-sites.json` or Wikidata (P856)**, never
+   from web search results. Unconfirmed = say so; never guess.
+c) **Never output "safe" or "definitely real".** The UI always says protection isn't perfect.
+d) **Messages are processed in memory; never stored or logged.** No `console.log` of message text,
+   images or model prompts/responses containing them. No analytics on message content.
+e) **API keys server-side only.** Never `NEXT_PUBLIC_` a key; never send one to the client.
+f) **Every tool returns** `{ name, kind: "fact"|"pattern", status: "red"|"amber"|"green"|"unknown",
+   finding, evidence, source }` (`lib/tools/types.ts`), built with `toolResult()`, with unit tests.
+   "fact" = checked against an outside source; "pattern" = inferred from wording. The UI always
+   labels which: VERIFIED FACT / WARNING PATTERN.
+g) **Never invent evidence.** Demo/test links are real reported phishing URLs from public feeds
+   (OpenPhish, phishunt, URLhaus), logged in `data/demo/README.md` with feed and date, or obviously
+   fake domains expected to return "doesn't exist" (itself a red result; prefer reserved `.example`).
+   Never open these links. Highlights must be exact substrings of the message.
+h) **Replies (summary, what to do) match the message's language and register**, including Nigerian
+   Pidgin (`pcm`). Evidence lines stay plain English.
+i) **The design system below is mandatory.** No off-system colours, fonts or radii. Tailwind's
+   default palette/fonts/radii/shadows are reset in `app/globals.css`, so they don't exist.
+j) **Keep dev-server RAM low** (machine has ~8 GB). No heavy dependencies without asking.
+
+## Design system: "forensic night"
+
+Dark, restrained, high-end. **Colour only on evidence.** Reference: `/styleguide`.
+Source of truth: `app/globals.css` (`@theme`). `lib/design-tokens.ts` mirrors it; a test checks they match.
+
+- **Colours** (Tailwind names): `bg` #0B0C0E · `surface` #111316 · `surface-2` #14171A · `raised` #171A1E ·
+  `hairline` #1F2226 · `border` #23262B · `border-strong` #2C3035 · `text` #ECEBE6 · `text-2` #D9D8D3 ·
+  `muted` #A3A5A8 · `subtle` #8C8F93 · `faint` #6F7276 (decorative only, fails AA for small text) ·
+  `red` #FF5A3C (`red-text` #FF7A60 for text) · `amber` #F2B544 · `green` #4CC38A ·
+  tints `{red,amber,green}-tint` (12% alpha) and `-edge` (40% alpha border).
+- **Buttons**: primary = `bg-text text-bg`; secondary = transparent + `border-border`. Use `<Button>`.
+- **Type**: Geist for UI (headings 600; display `text-display`, −0.045em, line-height 1).
+  Instrument Serif italic (`font-serif`) for ONE accent phrase per heading, max.
+  Geist Mono for evidence values, labels, eyebrows (`text-label`: 12px, uppercase, 0.09em).
+  Body ≥16px; hero sub 18–20px.
+- **Radii**: `rounded-control` 12 · `rounded-button` 14 / `-button-lg` 16 · `rounded-card` 20 /
+  `-card-lg` 22 · `rounded-panel` 30 · `rounded-full` pills.
+- **Depth**: 1px hairline borders; hero panels `shadow-hero` (0 30px 80px rgba(0,0,0,.45)).
+- **Motion**: 150–300ms, `ease-out-soft`; `animate-rise`; evidence staggers 80ms apart;
+  `shimmer` skeletons, never spinners; all motion off under `prefers-reduced-motion`.
+- **Never**: emoji, gradient washes, default fonts, left-border accent cards.
+- **Accessibility**: WCAG AA contrast, visible focus rings, touch targets ≥44px, real
+  `<button>`/`<label>`, `aria-label` on icon-only buttons, `lang` on model-written text.
+
+## Layout
+
+- `app/`: pages (`/`, `/styleguide`) and API routes (`/api/health`, `/api/check`)
+- `components/ui/`: design-system components; `components/checker/`: paste form + results
+- `lib/tools/`: one file per tool + shared type; `lib/agent/`: the agent (Phase 1)
+- `lib/check/`: request validation, response types, Phase 0 sample case
+- `data/official-sites.json`: curated official sites (schema in `data/README.md`); `data/demo/`
+- `tests/`: Vitest; `docs/DECISIONS.md`: decisions log

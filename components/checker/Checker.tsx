@@ -1,0 +1,253 @@
+"use client";
+
+import { ArrowRight, CircleAlert, ImagePlus, X } from "lucide-react";
+import { useEffect, useId, useRef, useState, type ClipboardEvent, type FormEvent } from "react";
+import { ACCEPTED_IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_TEXT_CHARS } from "@/lib/check/limits";
+import { EXAMPLE_MESSAGES, SAMPLE_MESSAGE } from "@/lib/check/mock";
+import type { CheckResponse } from "@/lib/check/types";
+import { VERDICT_LABEL } from "@/lib/check/types";
+import { Button, Card, Chip, Eyebrow } from "@/components/ui";
+import { ResultSkeleton, ResultView } from "./ResultView";
+
+type State =
+  | { phase: "idle" }
+  | { phase: "loading" }
+  | { phase: "done"; result: CheckResponse; message: string }
+  | { phase: "error"; error: string };
+
+/** Minimum time the skeleton shows, so results don't flash in. */
+const MIN_LOADING_MS = 900;
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function formatBytes(n: number) {
+  return n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`;
+}
+
+export function Checker() {
+  const [text, setText] = useState("");
+  const [image, setImage] = useState<File | null>(null);
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [state, setState] = useState<State>({ phase: "idle" });
+
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const ids = { label: useId(), hint: useId(), error: useId() };
+
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  useEffect(() => {
+    if (state.phase !== "loading") return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    resultsRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }, [state.phase]);
+
+  function pickImage(file: File | undefined) {
+    if (!file) return;
+    if (!(ACCEPTED_IMAGE_TYPES as readonly string[]).includes(file.type)) {
+      setFieldError("Screenshots must be PNG, JPEG, WebP or GIF.");
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setFieldError(`That image is ${formatBytes(file.size)}. The limit is 5 MB.`);
+      return;
+    }
+    setFieldError(null);
+    setImage(file);
+  }
+
+  function onPaste(e: ClipboardEvent<HTMLTextAreaElement>) {
+    const file = Array.from(e.clipboardData.files).find((f) => f.type.startsWith("image/"));
+    if (file) {
+      e.preventDefault();
+      pickImage(file);
+    }
+  }
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const message = text.trim();
+    if (!message && !image) {
+      setFieldError("Paste a message or add a screenshot first.");
+      textareaRef.current?.focus();
+      return;
+    }
+    setFieldError(null);
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setState({ phase: "loading" });
+
+    let body: BodyInit;
+    let headers: HeadersInit | undefined;
+    if (image) {
+      const form = new FormData();
+      if (message) form.set("text", message);
+      form.set("image", image);
+      body = form;
+    } else {
+      body = JSON.stringify({ text: message });
+      headers = { "Content-Type": "application/json" };
+    }
+
+    try {
+      const [res] = await Promise.all([
+        fetch("/api/check", { method: "POST", body, headers, signal: controller.signal }),
+        wait(MIN_LOADING_MS),
+      ]);
+      const data = (await res.json()) as CheckResponse | { error: string };
+      if (!res.ok || "error" in data) {
+        setState({ phase: "error", error: "error" in data ? data.error : "Something went wrong. Try again." });
+        return;
+      }
+      // Phase 0: the API returns a fixed sample, so mark up the sample message, not the input.
+      setState({ phase: "done", result: data, message: data.mock ? SAMPLE_MESSAGE : message });
+    } catch (err) {
+      if ((err as Error).name === "AbortError") return;
+      setState({ phase: "error", error: "Couldn't reach the checker. Check your connection and try again." });
+    }
+  }
+
+  const loading = state.phase === "loading";
+  const describedBy = [ids.hint, fieldError ? ids.error : null].filter(Boolean).join(" ");
+
+  return (
+    <>
+      <div className="mx-auto w-full max-w-[47rem] px-5 sm:px-8">
+        <form onSubmit={onSubmit} noValidate aria-label="Check a message">
+          <Card variant="panel" className="p-2.5">
+            <div className="rounded-card border border-border bg-surface-2 transition-[border-color] duration-150 focus-within:border-border-strong focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-subtle">
+              <label htmlFor={ids.label} className="block px-4 pt-4 font-mono text-label uppercase text-subtle sm:px-5 sm:pt-5">
+                Paste the suspicious message
+              </label>
+              <textarea
+                id={ids.label}
+                ref={textareaRef}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onPaste={onPaste}
+                maxLength={MAX_TEXT_CHARS}
+                rows={5}
+                spellCheck={false}
+                aria-describedby={describedBy}
+                aria-invalid={fieldError ? true : undefined}
+                placeholder="e.g. “Your parcel is on hold. Pay the $1.99 fee within 24 hours…”"
+                className="block max-h-[22rem] min-h-36 w-full resize-none bg-transparent px-4 pt-2.5 pb-3 text-base leading-relaxed text-text outline-none field-sizing-content sm:min-h-40 sm:px-5"
+              />
+              <div id={ids.hint} className="flex items-center justify-between gap-3 px-4 pb-3.5 sm:px-5">
+                <p className="hidden items-center gap-1.5 font-mono text-[0.75rem] text-subtle sm:flex">
+                  <kbd className="rounded-full border border-border bg-surface px-2 py-0.5 font-mono text-[0.6875rem] text-muted">
+                    Ctrl
+                  </kbd>
+                  <kbd className="rounded-full border border-border bg-surface px-2 py-0.5 font-mono text-[0.6875rem] text-muted">
+                    V
+                  </kbd>
+                  <span className="ml-1">to paste text or a screenshot</span>
+                </p>
+                <p className="font-mono text-[0.75rem] text-subtle sm:hidden">Text or a screenshot</p>
+                <p className="font-mono text-[0.75rem] tabular-nums text-subtle">
+                  <span className="sr-only">Characters used: </span>
+                  {text.length.toLocaleString("en")}
+                  <span aria-hidden> / </span>
+                  <span className="sr-only"> of </span>
+                  {MAX_TEXT_CHARS.toLocaleString("en")}
+                </p>
+              </div>
+            </div>
+  
+            {fieldError && (
+              <p id={ids.error} role="alert" className="flex items-center gap-2 px-3 pt-3 text-base text-text-2">
+                <CircleAlert aria-hidden className="size-4 shrink-0 text-muted" />
+                {fieldError}
+              </p>
+            )}
+  
+            <div className="flex items-center gap-2.5 p-1.5 pt-2.5 sm:gap-3">
+              <input
+                ref={fileRef}
+                type="file"
+                accept={ACCEPTED_IMAGE_TYPES.join(",")}
+                hidden
+                onChange={(e) => {
+                  pickImage(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+              {image ? (
+                <div className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-button border border-border bg-surface-2 pl-3.5 sm:flex-none">
+                  <ImagePlus aria-hidden className="size-4 shrink-0 text-muted" />
+                  <span className="min-w-0 truncate text-[0.9375rem] text-text-2">{image.name}</span>
+                  <span className="shrink-0 font-mono text-[0.75rem] text-subtle">{formatBytes(image.size)}</span>
+                  <button
+                    type="button"
+                    onClick={() => setImage(null)}
+                    aria-label="Remove screenshot"
+                    className="ml-auto inline-flex size-11 shrink-0 items-center justify-center rounded-button text-muted hover:text-text"
+                  >
+                    <X aria-hidden className="size-4" />
+                  </button>
+                </div>
+              ) : (
+                <Button variant="secondary" onClick={() => fileRef.current?.click()}>
+                  <ImagePlus aria-hidden className="size-4.5" />
+                  <span>
+                    <span className="sm:hidden">Screenshot</span>
+                    <span className="hidden sm:inline">Add screenshot</span>
+                  </span>
+                </Button>
+              )}
+              <Button type="submit" size="lg" disabled={loading} className="ml-auto min-w-36 flex-1 sm:flex-none">
+                {loading ? "Checking…" : "Check it"}
+                <ArrowRight aria-hidden className="size-4.5" />
+              </Button>
+            </div>
+          </Card>
+        </form>
+
+        <p className="mt-4 px-2 text-center text-base text-muted">
+          We don&apos;t store your message. No checker is perfect, so we show the evidence for you to verify.
+        </p>
+
+        <div className="mt-10 text-center">
+          <Eyebrow>Try an example</Eyebrow>
+          <div className="mt-4 flex flex-wrap justify-center gap-2.5">
+            {EXAMPLE_MESSAGES.map((ex) => (
+              <Chip
+                key={ex.label}
+                onClick={() => {
+                  setText(ex.text);
+                  setImage(null);
+                  setFieldError(null);
+                }}
+              >
+                {ex.label}
+              </Chip>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div ref={resultsRef} className="mx-auto w-full max-w-page scroll-mt-6 px-5 sm:px-8">
+        <p role="status" className="sr-only">
+          {state.phase === "loading" && "Checking the message."}
+          {state.phase === "done" && `Result ready: ${VERDICT_LABEL[state.result.verdict]}.`}
+          {state.phase === "error" && state.error}
+        </p>
+        {state.phase !== "idle" && (
+          <div className="pt-16 sm:pt-20" aria-busy={loading}>
+            {state.phase === "loading" && <ResultSkeleton />}
+            {state.phase === "error" && (
+              <Card className="flex items-start gap-3 p-5 text-base text-text-2">
+                <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0 text-muted" />
+                {state.error}
+              </Card>
+            )}
+            {state.phase === "done" && <ResultView result={state.result} message={state.message} />}
+          </div>
+        )}
+      </div>
+    </>
+  );
+}

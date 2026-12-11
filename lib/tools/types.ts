@@ -1,0 +1,83 @@
+/**
+ * The shared contract every verification tool returns (CLAUDE.md rule f).
+ *
+ * kind
+ *   "fact"    = checked against an outside source (DNS, RDAP, Safe Browsing, Wikidata, ...).
+ *               The UI labels it VERIFIED FACT.
+ *   "pattern" = inferred from the wording of the message. The UI labels it WARNING PATTERN.
+ *
+ * status
+ *   "red"     = a red flag
+ *   "amber"   = a warning sign worth weighing
+ *   "green"   = this check found nothing wrong (never a promise of safety)
+ *   "unknown" = could not be checked or confirmed; the UI stamps it UNCONFIRMED
+ */
+export const TOOL_KINDS = ["fact", "pattern"] as const;
+export const TOOL_STATUSES = ["red", "amber", "green", "unknown"] as const;
+
+export type ToolKind = (typeof TOOL_KINDS)[number];
+export type ToolStatus = (typeof TOOL_STATUSES)[number];
+
+export interface ToolResult {
+  /** Short human label for the check, e.g. "Domain registration". */
+  name: string;
+  kind: ToolKind;
+  status: ToolStatus;
+  /** One plain-English sentence: what the check found. */
+  finding: string;
+  /** The raw value the user can verify, shown in mono. Empty when nothing was found. Never invented. */
+  evidence: string;
+  /** Where the fact came from, e.g. "RDAP registry lookup". */
+  source: string;
+}
+
+const isNonEmptyString = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;
+
+/** Runtime guard for anything that claims to be a ToolResult (e.g. model or network output). */
+export function isToolResult(value: unknown): value is ToolResult {
+  if (typeof value !== "object" || value === null) return false;
+  const v = value as Record<string, unknown>;
+  return (
+    isNonEmptyString(v.name) &&
+    (TOOL_KINDS as readonly unknown[]).includes(v.kind) &&
+    (TOOL_STATUSES as readonly unknown[]).includes(v.status) &&
+    isNonEmptyString(v.finding) &&
+    typeof v.evidence === "string" &&
+    isNonEmptyString(v.source)
+  );
+}
+
+/** Builds a ToolResult and throws if it breaks the contract. Use in every tool. */
+export function toolResult(input: ToolResult): ToolResult {
+  if (!isToolResult(input)) {
+    throw new TypeError(`Invalid ToolResult from "${String((input as { name?: unknown })?.name)}"`);
+  }
+  return {
+    name: input.name,
+    kind: input.kind,
+    status: input.status,
+    finding: input.finding,
+    evidence: input.evidence,
+    source: input.source,
+  };
+}
+
+/** Static description of a tool, used by stubs now and by the agent from Phase 1. */
+export interface ToolMeta {
+  id: string;
+  name: string;
+  kind: ToolKind;
+  source: string;
+}
+
+/** Honest placeholder result for a tool that has not been built yet. */
+export function notCheckedYet(meta: ToolMeta): ToolResult {
+  return toolResult({
+    name: meta.name,
+    kind: meta.kind,
+    status: "unknown",
+    finding: "This check isn't connected yet.",
+    evidence: "",
+    source: meta.source,
+  });
+}
