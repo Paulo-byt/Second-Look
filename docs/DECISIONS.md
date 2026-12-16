@@ -2,6 +2,102 @@
 
 Newest first. Each entry: what, why, and what would change it.
 
+## 2026-12-16: Phase 3 (agent and verdict)
+
+### Who decides what
+
+The agent (Gemini function calling, `lib/agent`) picks extra checks, each with a one-line reason.
+Code decides the verdict (`lib/verdict`, a pure function). The AI only explains it, and the
+server validates the explanation or uses its own template. The verdict label always comes from code.
+
+### The loop
+
+Calls: extraction → planning (function calling, parallel calls) → tools → an optional follow-up
+round → explanation. That is 2–4 Gemini calls per check (mean 3.1 in the eval).
+- Follow-up round: only when a followed link ends on a different site. That site's Safe Browsing,
+  age and look-alike checks become guardrails, and the agent may add more.
+- Caps: 2 rounds and 12 tool calls. Guardrails are kept first. The local warning-pattern read
+  doesn't count as a tool call.
+- Planning calls are stateless: round 2 re-sends round 1's results as fenced data instead of
+  replaying function-result turns.
+- The model can only name a tool and a target. The server matches every target against the message
+  (or a followed redirect) and refuses the rest. Brands must be the claimed sender, or a listed
+  brand that is literally in the text.
+- Reasons are shown only if they pass the same wording checks as the explanation.
+- No planning call when there is nothing beyond the guardrails to investigate (no links, phones or
+  emails), which saves quota.
+
+### Guardrails
+
+These always run, whatever the agent picks:
+- Safe Browsing, domain age and look-alike for every link (first 3, so 9 calls fit the 12-call cap);
+- the USSD check for every code (first 2);
+- the official-site lookup when an organisation is claimed;
+- the warning patterns.
+
+When the agent also picks a guardrail check, the trace keeps one entry, marked "always", with the
+agent's reason.
+
+### Verdict rules
+
+These are the brief's rules, in order. Two edge cases:
+- An amber fact next to a green official match is not Suspicious.
+- "Checks incomplete" counts only Safe Browsing, domain age and the official lookup. An
+  unreachable site (decision 4) doesn't count.
+
+The verdict banner shows the "Couldn't run" list for every verdict except Likely scam.
+
+### Green means one thing
+
+Green means a match with the brand's official website. Domain age over 180 days, Safe Browsing
+no-match and "no redirect" are neutral. This followed the live mydhlapp[.]com finding (8 months old,
+listed by Safe Browsing). For the same reason the "No scam signs found" and "Checks incomplete"
+banners are neutral grey, not green.
+
+### unexpected_fee
+
+`unexpected_fee` is a new pattern: fees to release a parcel, unlock an account, claim a prize or
+start a job. `payment_redirect` is kept for "pay into this different account". Prompt `extract-v7`.
+
+### Explanation
+
+- Structured output: `{ headline, bullets[{ text, evidenceRefs }], whatToDo, caution }`.
+- Bullets without valid refs are dropped. With no evidence at all, a headline-only explanation is
+  accepted.
+- Any banned word (English, Pidgin, French, Spanish, Hausa, Yoruba, Igbo, Swahili) or a phrase that
+  contradicts the verdict rejects the whole explanation, and the template is used.
+- "What to do" for en and pcm uses our own wording (more precise). For other languages the model's
+  rewrite is used if it keeps the step count and passes the checks. Template bullets are the
+  evidence findings, in English (rule h).
+
+### Budgets
+
+Extraction ≤12 s, planning ≤8 s (main attempt 5 s, then the fallbacks), tools ≤6 s per round,
+explanation ≤8 s, and the whole check is capped at 30 s.
+
+Vercel Hobby with Fluid compute allows up to 300 s. The route sets `maxDuration = 60` for headroom.
+
+### Streaming
+
+`/api/check` streams NDJSON `CheckEvent`s and ends with `result`; invalid input still gets a JSON 4xx.
+- The page reduces events into a view (`lib/check/view.ts`).
+- While the check runs, the agent's checklist resolves row by row.
+- The full evidence (sorted, with neutral rows folded under "Also checked") appears with the result,
+  so rows never jump around mid-stream.
+
+### Example chips
+
+Chips replay a stored FULL result (`data/examples-cache.json`, defanged, "checked on <date>") with
+the same events and small delays. `npm run eval:agent` refreshes it when every chip gets a full
+agent result.
+
+### Phrase ↔ evidence linking
+
+Each evidence row carries `quotes`: the exact substrings it is about (link, number, code, brand,
+pattern quote). Highlights get `evidenceIds` by overlap.
+- Tapping a phrase opens the fold if needed, scrolls to the row, focuses it and pulses it.
+- "Show in message" on a row marks its words (a neutral mark if no highlight covers them).
+
 ## 2026-12-16: Phase 2 (verification tools)
 
 ### Model chain (replaces the Phase 1 "fallback once")
@@ -86,8 +182,8 @@ Six live phishing links (DHL ×2, FedEx, PayPal, Binance, WhatsApp) from phishun
 community feed (fetched 2026-12-15), plus dhl.com and paypal.com as controls, defanged in
 `data/demo/links.json`. Today's feeds had **no Nigerian bank** entries; the GTBank sample stays on a
 reserved `.example` domain. The legit-marketing sample uses Bet9ja (official site from Wikidata
-Q21485092) with the USSD code from the real-phone test, `*20232*2#`; we have not confirmed that code
-belongs to Bet9ja (it is only used as a "service code" example).
+Q21485092) as the official-match control. (Phase 3: the USSD code from the real-phone test was
+removed: it belonged to a different company. "Service code" is covered by a brand-free unit test.)
 
 ### Safe Browsing attribution
 

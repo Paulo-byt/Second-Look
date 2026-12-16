@@ -1,65 +1,125 @@
-import { OctagonAlert, SearchCheck, TriangleAlert } from "lucide-react";
+import { CircleDashed, CircleQuestionMark, Info, OctagonAlert, SearchCheck, TriangleAlert, Zap } from "lucide-react";
 import { VERDICT_LABEL, type Verdict } from "@/lib/check/types";
-import type { ToolResult } from "@/lib/tools/types";
+import type { ToolStatus } from "@/lib/tools/types";
 import { cx } from "@/lib/cx";
+import { Tag } from "./Chip";
 import { Eyebrow } from "./Eyebrow";
+import { Skeleton } from "./Skeleton";
 import { statusStyles } from "./status";
 
-const config = {
+/**
+ * Colour comes from the status tokens. Green is kept for "matches the official website" on
+ * evidence rows, so "No scam signs found" and "Checks incomplete" stay neutral: neither is a
+ * promise (rule c).
+ */
+const config: Record<Verdict, { status: ToolStatus; Icon: typeof OctagonAlert }> = {
   likely_scam: { status: "red", Icon: OctagonAlert },
   suspicious: { status: "amber", Icon: TriangleAlert },
-  no_red_flags: { status: "green", Icon: SearchCheck },
-} as const;
+  cant_confirm: { status: "amber", Icon: CircleQuestionMark },
+  checks_incomplete: { status: "unknown", Icon: CircleDashed },
+  no_scam_signs: { status: "unknown", Icon: SearchCheck },
+};
 
-function plural(n: number, one: string, many: string) {
-  return `${n} ${n === 1 ? one : many}`;
-}
+const NOT_A_GUARANTEE: Partial<Record<Verdict, string>> = {
+  no_scam_signs: "No scam signs isn't a guarantee. If anything feels off, contact them through a channel you already trust.",
+  checks_incomplete: "Some checks couldn't run, so this isn't the full picture.",
+};
 
+/**
+ * The verdict (decided by code), a one-line headline (the AI's, validated, or the template),
+ * and 1–3 "What to do" steps as cards. `headline: null` shows a shimmer while it's written.
+ */
 export function VerdictBanner({
   verdict,
-  summary,
-  evidence,
+  headline,
+  whatToDo,
+  caution,
+  incomplete = [],
+  quick,
+  lang,
+  checkedAt,
   className,
 }: {
   verdict: Verdict;
-  summary: string;
-  evidence?: readonly ToolResult[];
+  headline: string | null;
+  whatToDo: string[];
+  caution?: string | null;
+  incomplete?: string[];
+  /** The AI was busy: a fixed set of checks ran. */
+  quick?: boolean;
+  /** Language of headline, steps and caution (model- or template-written). */
+  lang?: string;
+  /** Stored example: when it was checked. */
+  checkedAt?: string | null;
   className?: string;
 }) {
   const { status, Icon } = config[verdict];
   const s = statusStyles[status];
-  const count = (st: ToolResult["status"]) => evidence?.filter((e) => e.status === st).length ?? 0;
+  const langAttr = lang && lang !== "und" ? lang : undefined;
 
   return (
-    <section
-      aria-label={`Verdict: ${VERDICT_LABEL[verdict]}`}
-      className={cx("rounded-card-lg border p-5 sm:p-8", s.tint, className)}
-    >
+    <section aria-labelledby="verdict-label" className={cx("animate-rise rounded-card-lg border p-5 shadow-hero sm:p-8", s.tint, className)}>
       <div className="flex flex-col gap-5 sm:flex-row sm:gap-6">
         <Icon aria-hidden className={cx("size-8 shrink-0 sm:mt-1", s.text)} strokeWidth={1.75} />
-        <div className="min-w-0">
-          <Eyebrow className="text-muted">Verdict</Eyebrow>
-          <h2
-            className={cx("mt-2 text-[2.5rem] font-semibold leading-none tracking-display sm:text-[3.25rem]", s.text)}
-          >
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Eyebrow className="text-muted">Verdict</Eyebrow>
+            {quick && (
+              <Tag tone="outline">
+                <Zap aria-hidden className="size-3" />
+                Quick check: the AI was busy
+              </Tag>
+            )}
+            {checkedAt && <Tag tone="outline">Stored example · checked on {formatDay(checkedAt)}</Tag>}
+          </div>
+          <h2 id="verdict-label" className={cx("mt-2 text-[2.25rem] font-semibold leading-none tracking-display text-balance sm:text-[3.25rem]", s.text)}>
             {VERDICT_LABEL[verdict]}
           </h2>
-          <p className="mt-4 max-w-[60ch] text-lg leading-relaxed text-text-2">{summary}</p>
-          {evidence && evidence.length > 0 && (
-            <p className="mt-5 flex flex-wrap gap-x-4 gap-y-1 font-mono text-label uppercase text-muted">
-              <span>{plural(evidence.length, "check", "checks")}</span>
-              {count("red") > 0 && <span className="text-red-text">{plural(count("red"), "red flag", "red flags")}</span>}
-              {count("amber") > 0 && <span className="text-amber">{plural(count("amber"), "warning", "warnings")}</span>}
-              {count("unknown") > 0 && <span>{count("unknown")} unconfirmed</span>}
+          {headline === null ? (
+            <div aria-hidden className="mt-5 max-w-[60ch] space-y-2.5">
+              <Skeleton className="h-4 w-full rounded-full" />
+              <Skeleton className="h-4 w-2/3 rounded-full" />
+            </div>
+          ) : (
+            <p lang={langAttr} className="mt-4 max-w-[60ch] text-lg leading-relaxed text-text-2">
+              {headline}
             </p>
           )}
-          {verdict === "no_red_flags" && (
+          {incomplete.length > 0 && verdict !== "likely_scam" && (
             <p className="mt-4 text-base text-text-2">
-              No red flags isn&apos;t a guarantee. If anything feels off, contact them through a channel you already trust.
+              Couldn&apos;t run: {incomplete.join(", ")}. Try again in a minute.
+            </p>
+          )}
+          {NOT_A_GUARANTEE[verdict] && <p className="mt-4 text-base text-muted">{NOT_A_GUARANTEE[verdict]}</p>}
+        </div>
+      </div>
+
+      {whatToDo.length > 0 && (
+        <div className="mt-7 border-t border-hairline pt-6 sm:mt-8">
+          <h3 className="font-mono text-label uppercase text-muted">What to do</h3>
+          <ol lang={langAttr} className={cx("mt-4 grid gap-3", whatToDo.length > 1 && "md:grid-cols-2", whatToDo.length > 2 && "lg:grid-cols-3")}>
+            {whatToDo.map((step, i) => (
+              <li key={i} className="flex gap-3.5 rounded-card border border-border bg-surface p-4 sm:p-5">
+                <span aria-hidden className="font-mono text-label leading-[1.6] text-subtle">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <span className="text-base leading-snug text-text">{step}</span>
+              </li>
+            ))}
+          </ol>
+          {caution && (
+            <p lang={langAttr} className="mt-4 flex items-start gap-2.5 text-base text-text-2">
+              <Info aria-hidden className="mt-1 size-4 shrink-0 text-muted" />
+              {caution}
             </p>
           )}
         </div>
-      </div>
+      )}
     </section>
   );
+}
+
+function formatDay(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(d);
 }

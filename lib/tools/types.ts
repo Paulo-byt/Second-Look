@@ -9,7 +9,8 @@
  * status
  *   "red"     = a red flag
  *   "amber"   = a warning sign worth weighing
- *   "green"   = this check found nothing wrong (never a promise of safety)
+ *   "green"   = matches the claimed brand's official website. Nothing else is green (an old
+ *               domain or "not on Safe Browsing" is neutral). Never a promise of safety.
  *   "unknown" = no signal either way: the check couldn't run, or what it found neither raises
  *               nor lowers suspicion (e.g. "Not on Google's known-threat list"). Grey in the UI.
  */
@@ -35,6 +36,11 @@ export interface ToolResult {
    * "Checked on <date>". Live results leave it out.
    */
   checkedAt?: string;
+  /**
+   * The check couldn't run (timeout, network or service error, not configured). Always with
+   * status "unknown". The verdict uses it to say which checks are incomplete.
+   */
+  unavailable?: boolean;
 }
 
 const isNonEmptyString = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;
@@ -50,7 +56,8 @@ export function isToolResult(value: unknown): value is ToolResult {
     isNonEmptyString(v.finding) &&
     typeof v.evidence === "string" &&
     isNonEmptyString(v.source) &&
-    (v.checkedAt === undefined || (typeof v.checkedAt === "string" && !Number.isNaN(Date.parse(v.checkedAt))))
+    (v.checkedAt === undefined || (typeof v.checkedAt === "string" && !Number.isNaN(Date.parse(v.checkedAt)))) &&
+    (v.unavailable === undefined || (v.unavailable === true && v.status === "unknown"))
   );
 }
 
@@ -67,6 +74,7 @@ export function toolResult(input: ToolResult): ToolResult {
     evidence: input.evidence,
     source: input.source,
     ...(input.checkedAt ? { checkedAt: input.checkedAt } : {}),
+    ...(input.unavailable ? { unavailable: true } : {}),
   };
 }
 

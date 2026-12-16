@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { TEST_MESSAGES } from "@/lib/check/examples";
 import { DEMO_LINKS } from "@/lib/demo/links";
@@ -28,6 +28,17 @@ describe("demo links", () => {
       }
     },
   );
+
+  it("no source, test, script or doc file holds a phishing hostname in clickable form", () => {
+    const hosts = DEMO_LINKS.filter((x) => x.kind === "phishing").map((l) => new URL(l.url).hostname);
+    const files = ["README.md", "CLAUDE.md", ...["docs", "tests", "lib", "scripts", "components", "app"].flatMap((dir) =>
+      (readdirSync(new URL(`../${dir}`, import.meta.url), { recursive: true }) as string[])
+        .filter((f) => /\.(ts|tsx|md|json|mjs)$/.test(f))
+        .map((f) => `${dir}/${f.replace(/\\/g, "/")}`),
+    )];
+    const offenders = files.filter((f) => hosts.some((h) => raw(f).includes(h)));
+    expect(offenders).toEqual([]);
+  });
 
   it("fills test-message placeholders in memory", () => {
     for (const m of TEST_MESSAGES) expect(m.text).not.toMatch(/\{\{demo:/);

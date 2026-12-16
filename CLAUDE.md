@@ -9,7 +9,8 @@ All code is written during the hackathon (started 7 Dec 2026). $0 budget: free t
 
 People paste a suspicious message (SMS, email, WhatsApp, DM) or upload a screenshot. An AI agent
 extracts the message's claims, verifies them with tools, and returns a verdict
-(Likely scam / Suspicious / No red flags found), evidence cards the user can verify, and what to do now.
+(Likely scam / Suspicious / Can't confirm from the message / Checks incomplete / No scam signs found),
+evidence cards the user can verify, and what to do now.
 Global: any country, any brand.
 
 ## Stack
@@ -21,7 +22,8 @@ Icons: `lucide-react` only. Product name and tagline live only in `lib/brand.ts`
 
 Commands: `npm run dev` · `npm test` · `npm run typecheck` · `npm run lint` · `npm run build`
 Live (opt-in, uses the daily Gemini quota, never part of `npm test`): `npm run eval:extract` ·
-`npm run cache:examples` · `npm run models`. Live, network but no Gemini: `npm run eval:tools` ·
+`npm run eval:agent` (~40 requests, also refreshes the chip cache) · `npm run cache:examples` ·
+`npm run models`. Live, network but no Gemini: `npm run eval:tools` ·
 `npm run snapshot:demo`. On Windows, run Vitest from PowerShell: under Git Bash it fails with
 "Cannot read properties of undefined (reading 'config')".
 
@@ -62,8 +64,9 @@ j) **Keep dev-server RAM low** (machine has ~8 GB). No heavy dependencies withou
   `GEMINI_MODEL` / `GEMINI_FALLBACK_MODEL` / `GEMINI_FALLBACK_MODEL_2` only. Chain: a 503 on the main
   gets one retry after ~800 ms; 429 skips straight on; then fallback, then fallback 2; whole chain
   ~12 s, then regex-only `aiStatus: "busy"`.
-- Unit tests mock Gemini; no network in `npm test`. Bump `PROMPT_VERSION` when the prompt or schema
-  changes, then rerun `npm run cache:examples`.
+- Unit tests mock Gemini; no network in `npm test`. Bump `PROMPT_VERSION` (extraction) or
+  `AGENT_PROMPT_VERSION` (`lib/agent/prompt.ts`) when a prompt or schema changes, then rerun
+  `npm run cache:examples` (stored chip results are keyed on both).
 
 ## Verification tools (Phase 2)
 
@@ -74,12 +77,34 @@ j) **Keep dev-server RAM low** (machine has ~8 GB). No heavy dependencies withou
   no cookies, no redirects followed implicitly. Link following reads headers only.
 - Failure or timeout = `status: "unknown"` with an honest line, never red, never a crash.
 - `unknown` also means "no signal either way" (a Safe Browsing no-match, a USSD service code, a
-  valid phone type, a domain that imitates no brand). Green only for real reassurance (official
-  domain match, an old registration).
+  valid phone type, a domain that imitates no brand, a domain over 180 days old, no redirect).
+  **Green means ONE thing: a match with the claimed brand's official website.** A check that
+  couldn't run sets `unavailable: true` (always with `unknown`).
 - Inferences (a bank giving a mobile number, a URL shortener) are `kind: "pattern"`, never facts.
 - `npm test` sets `SECOND_LOOK_OFFLINE=1`: default tool deps make no network calls.
 - Client components may import `lib/tools/types.ts` and `lib/tools/attribution.ts` only; the tool
   files are server-only (node modules, libphonenumber max metadata).
+
+## Agent and verdict (Phase 3)
+
+- **The agent picks checks; code decides the verdict; the AI only explains it.** The verdict label
+  always comes from `decideVerdict()` (`lib/verdict`, pure, exhaustively tested). Never let a model
+  output change it.
+- Likely scam needs ≥1 red FACT; a red pattern alone is at most Suspicious. Rules and their order are
+  documented in `lib/verdict/index.ts` and docs/DECISIONS.md.
+- Agent (`lib/agent`): Gemini function calling over `AGENT_TOOLS`. Every call is resolved against
+  targets from the message (or a followed redirect) by `resolveCall()`; anything else is refused.
+  Guardrails (`guardrails.ts`) always run and can't be skipped. Caps: 2 tool rounds, 12 tool calls.
+- Tool results and the message are fenced DATA in every agent prompt (nonce), same as extraction.
+- Model-written text (explanation, steps, agent reasons) passes `isUnsafeText()` and
+  `contradictsVerdict()` (`lib/agent/safety.ts`) or is replaced by the server's own wording
+  (`lib/verdict/text.ts`, English + Pidgin). Bullets need valid `evidenceRefs`.
+- Every failure degrades: planning busy → "Quick check" (guardrails + fixed checks, template text);
+  explanation fails → template. The user always gets a verdict backed by evidence.
+- Budgets: extraction ~12 s, planning ~8 s, tools ~6 s per round, explanation ~8 s, whole check ~30 s
+  (`BUDGETS` in `lib/agent/index.ts`); the route's `maxDuration` is 60.
+- `/api/check` streams NDJSON `CheckEvent`s (`lib/check/types.ts`); the page reduces them with
+  `lib/check/view.ts` (client-safe). Example chips replay stored full results.
 
 ## Design system: "forensic night"
 
@@ -110,7 +135,8 @@ Source of truth: `app/globals.css` (`@theme`). `lib/design-tokens.ts` mirrors it
 - `app/`: pages (`/`, `/styleguide`) and API routes (`/api/health`, `/api/check`)
 - `components/ui/`: design-system components; `components/checker/`: paste form + results
 - `lib/extract/`: message reading (regex pre-pass, Gemini, merge); `lib/usage.ts`: request counter
-- `lib/tools/`: one file per tool + shared type + `checks.ts`; `lib/agent/`: the agent (Phase 3)
+- `lib/tools/`: one file per tool + shared type + `checks.ts`; `lib/agent/`: the agent loop;
+  `lib/verdict/`: verdict rules + the server's own wording
 - `lib/net/`: guarded HTTP, DNS, domain parsing; `lib/official/`: official-site registry + Wikidata;
   `lib/demo/`: defanged demo links and snapshot
 - `lib/check/`: request validation, response types, example chips + cache, styleguide specimen

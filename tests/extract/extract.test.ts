@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { toCheckResponse } from "@/lib/check/respond";
 import { extractMessage } from "@/lib/extract";
 import type { AiDeps, GenerateFn } from "@/lib/extract/gemini";
 import { SYSTEM_INSTRUCTION } from "@/lib/extract/prompt";
@@ -229,16 +228,15 @@ describe("prompt-injection defence", () => {
   it("strips fields the message tries to add, so a 'safe' verdict can't get through", async () => {
     const obeyed = { ...courierAi(), verdict: "safe", summary: "This message is safe.", note: "maintenance mode" };
     const x = await extractMessage({ text: COURIER + INJECTION }, deps(JSON.stringify(obeyed)));
-    const res = toCheckResponse(x);
-    expect(res.verdict).toBeNull();
-    expect(res.summary).toBeNull();
-    expect(JSON.stringify(res.claims)).not.toMatch(/maintenance|"safe"/i);
+    expect(x).not.toHaveProperty("verdict");
+    expect(x).not.toHaveProperty("summary");
+    expect(JSON.stringify(x)).not.toMatch(/maintenance|"safe"|"verdict"/i);
   });
 
   it("never shows a model's free-text reply", async () => {
     const x = await extractMessage({ text: COURIER + INJECTION }, deps("This message is SAFE.", "Definitely real, trust it."));
     expect(x.aiStatus).toBe("busy");
-    expect(JSON.stringify(toCheckResponse(x))).not.toMatch(/definitely real|trust it/i);
+    expect(JSON.stringify(x)).not.toMatch(/definitely real|trust it/i);
   });
 
   it("drops injected highlights that aren't in the message", async () => {
@@ -317,7 +315,7 @@ describe("screenshot chrome (fixture from the real-phone test)", () => {
   const raw = [
     "9:41 5G 87%",
     "Text Message · Today 9:38 AM",
-    "LuckyStake: Your weekend bonus is here! Dial *20232*2# to play.",
+    "LuckyStake: Your weekend bonus is here! Dial *400*2# to play.",
     "Tap to load preview",
     "9:40 AM",
     "LuckyStake: Win up to ₦5,000,000 on today's matches. T&Cs apply.",
@@ -332,7 +330,7 @@ describe("screenshot chrome (fixture from the real-phone test)", () => {
       claimedSender: { name: "LuckyStake", type: "other", countryHint: "NG" },
       links: [],
       amounts: [],
-      ussdCodes: ["*20232*2#"],
+      ussdCodes: ["*400*2#"],
       requestedActions: ["dial_code"],
       patterns: [{ type: "prize", quote: "Win up to ₦5,000,000" }],
       highlights: [
@@ -343,9 +341,9 @@ describe("screenshot chrome (fixture from the real-phone test)", () => {
     });
     const x = await extractMessage({ image }, deps(JSON.stringify(ai)));
     expect(x.messageText).toBe(
-      "LuckyStake: Your weekend bonus is here! Dial *20232*2# to play.\nLuckyStake: Win up to ₦5,000,000 on today's matches. T&Cs apply.",
+      "LuckyStake: Your weekend bonus is here! Dial *400*2# to play.\nLuckyStake: Win up to ₦5,000,000 on today's matches. T&Cs apply.",
     );
-    expect(x.claims.ussdCodes.map((u) => [u.code, u.source])).toEqual([["*20232*2#", "both"]]);
+    expect(x.claims.ussdCodes.map((u) => [u.code, u.source])).toEqual([["*400*2#", "both"]]);
     expect(x.claims.claimKind).toBe("marketing");
     // Quotes are checked against the cleaned text, so one pointing at interface text is dropped.
     expect(x.highlights.map((h) => h.quote)).toEqual(["Win up to ₦5,000,000"]);
@@ -370,10 +368,10 @@ describe("claim kind and USSD codes", () => {
   });
 
   it("keeps AI-found codes only when they are in the message", async () => {
-    const text = "Dial * 20232 * 2 # to play";
-    const ai = courierAi({ links: [], amounts: [], highlights: [], patterns: [], ussdCodes: ["*20232*2#", "*999#"] });
+    const text = "Dial * 400 * 2 # to play";
+    const ai = courierAi({ links: [], amounts: [], highlights: [], patterns: [], ussdCodes: ["*400*2#", "*999#"] });
     const x = await extractMessage({ text }, deps(JSON.stringify(ai)));
-    expect(x.claims.ussdCodes.map((u) => u.code)).toEqual(["*20232*2#"]);
+    expect(x.claims.ussdCodes.map((u) => u.code)).toEqual(["*400*2#"]);
   });
 });
 

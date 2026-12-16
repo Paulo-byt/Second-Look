@@ -1,37 +1,34 @@
 /**
- * npm run cache:examples: precomputes the READING (extraction) of the built-in example
- * chips ONLY (our own text) and writes data/examples-cache.json, defanged because the
- * examples contain real reported phishing links. The checks always run live.
- * Re-run after changing the prompt or schema (PROMPT_VERSION). User messages are never cached.
+ * npm run cache:examples: runs the built-in example chips ONLY (our own text) through the full
+ * live check and stores the results (data/examples-cache.json, defanged), so chips replay a
+ * real, dated result. npm run eval:agent refreshes the same file, so you rarely need both.
+ * Re-run after changing a prompt or schema (PROMPT_VERSION / AGENT_PROMPT_VERSION).
+ * About 3–4 Gemini requests per chip. User messages are never cached.
  */
-import { writeFileSync } from "node:fs";
 import { expect, test } from "vitest";
+import { defaultCheckDeps, runCheck } from "@/lib/agent";
 import { EXAMPLES } from "@/lib/check/examples";
-import { defangDeep } from "@/lib/demo/defang";
-import { extractMessage } from "@/lib/extract";
-import { PROMPT_VERSION } from "@/lib/extract/prompt";
-import type { Extraction } from "@/lib/extract/types";
+import type { CheckResponse } from "@/lib/check/types";
+import { snapshotFor } from "@/lib/demo/snapshot";
 import { usageForDay } from "@/lib/usage";
+import { storable, writeExampleCache } from "./example-cache-file";
 
-test("cache example readings", async () => {
+test("cache example results", async () => {
   if (!process.env.GEMINI_API_KEY) throw new Error("Set GEMINI_API_KEY in .env.local.");
-  const entries: Record<string, Omit<Extraction, "aiFailures" | "droppedQuotes">> = {};
+  const results = new Map<string, CheckResponse>();
   for (const ex of EXAMPLES) {
-    // Offline tooling, so it can wait out Gemini's "high demand" 503s.
-    let x = await extractMessage({ text: ex.text });
-    for (let attempt = 2; x.aiStatus !== "ok" && attempt <= 3; attempt++) {
+    // Offline tooling, so it can wait out Gemini's "high demand" moments.
+    let r = (await runCheck({ text: ex.text }, defaultCheckDeps(snapshotFor))).result;
+    for (let attempt = 2; !storable(r) && attempt <= 3; attempt++) {
       console.log(`${ex.id}: AI busy, retrying in 20s (attempt ${attempt}/3)`);
-      await new Promise((r) => setTimeout(r, 20_000));
-      x = await extractMessage({ text: ex.text });
+      await new Promise((res) => setTimeout(res, 20_000));
+      r = (await runCheck({ text: ex.text }, defaultCheckDeps(snapshotFor))).result;
     }
-    expect(x.aiStatus, `${ex.id}: AI busy, try again later`).toBe("ok");
-    const { aiFailures: _f, droppedQuotes: _d, ...keep } = x;
-    void _f;
-    void _d;
-    entries[ex.id] = keep;
-    console.log(`${ex.id.padEnd(20)} ${x.model}  ${x.highlights.length} highlights`);
-    await new Promise((r) => setTimeout(r, 4500));
+    results.set(ex.id, r);
+    console.log(`${ex.id.padEnd(20)} ${r.verdict.padEnd(16)} ${r.stats.geminiCalls} calls  ${(r.stats.ms / 1000).toFixed(1)}s`);
+    await new Promise((res) => setTimeout(res, 6000));
   }
-  writeFileSync("data/examples-cache.json", JSON.stringify({ promptVersion: PROMPT_VERSION, defanged: true, entries: defangDeep(entries) }, null, 2) + "\n");
-  console.log(`Wrote ${EXAMPLES.length} entries (prompt ${PROMPT_VERSION}). Gemini requests today: ${JSON.stringify(usageForDay())}`);
+  const missing = writeExampleCache(results);
+  expect(missing, "AI busy for these chips; try again later").toEqual([]);
+  console.log(`Wrote ${EXAMPLES.length} entries. Gemini requests today: ${JSON.stringify(usageForDay())}`);
 });

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { POST } from "@/app/api/check/route";
+import { maxDuration, POST } from "@/app/api/check/route";
+import { BUDGETS } from "@/lib/agent";
 import { MAX_IMAGE_BYTES, MAX_TEXT_CHARS } from "@/lib/check/limits";
-import { VERDICTS } from "@/lib/check/types";
+import { VERDICTS, type CheckEvent, type CheckResponse } from "@/lib/check/types";
 import { isToolResult } from "@/lib/tools/types";
 
 const URL = "http://localhost/api/check";
@@ -30,39 +31,67 @@ async function expectError(req: Request, status: number) {
   expect(res.headers.get("cache-control")).toBe("no-store");
 }
 
-describe("POST /api/check: valid input", () => {
-  it("returns the response shape with real evidence rows (AI and network off in tests)", async () => {
+/** Reads the whole NDJSON stream into events. */
+async function events(res: Response): Promise<CheckEvent[]> {
+  const text = await res.text();
+  expect(text.endsWith("\n")).toBe(true);
+  return text
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as CheckEvent);
+}
+
+const resultOf = (evs: CheckEvent[]): CheckResponse => {
+  const last = evs.at(-1)!;
+  expect(last.type).toBe("result");
+  return (last as Extract<CheckEvent, { type: "result" }>).result;
+};
+
+describe("POST /api/check: streamed check (AI and network off in tests)", () => {
+  it("streams NDJSON events in order and ends with the full result", async () => {
     const res = await POST(json({ text: "  Your parcel is on hold, pay $1.99 at parcel-fee.example/pay  " }));
     expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toMatch(/^application\/x-ndjson/);
     expect(res.headers.get("cache-control")).toBe("no-store");
-    const body = await res.json();
+    const evs = await events(res);
+    const types = evs.map((e) => (e.type === "stage" ? `stage:${e.stage}` : e.type));
+    expect(types[0]).toBe("stage:reading");
+    expect(types[1]).toBe("reading");
+    expect(types).toContain("plan");
+    expect(types.indexOf("plan")).toBeLessThan(types.indexOf("check"));
+    expect(types.indexOf("verdict")).toBeGreaterThan(types.lastIndexOf("check"));
+    expect(types.at(-1)).toBe("result");
 
-    // The verdict comes in Phase 3: nothing is invented meanwhile.
-    expect(body.verdict === null || VERDICTS.includes(body.verdict)).toBe(true);
-    expect(body.verdict).toBeNull();
-    expect(body.summary).toBeNull();
-    expect(body.whatToDo).toEqual([]);
-    // Tools ran on the link. Offline, network checks are honest "unknown"s; the reserved
-    // .example name is a red fact without any network.
-    expect(body.evidence.length).toBeGreaterThan(0);
-    expect(body.evidence.every(isToolResult)).toBe(true);
-    expect(body.evidence[0]).toMatchObject({ name: "Domain registration", kind: "fact", status: "red" });
-    for (const r of body.evidence.slice(1)) expect(r.status).not.toBe("red");
-    expect(body).not.toHaveProperty("mock");
-
+    const body = resultOf(evs);
+    // The AI is off: a quick check still gives a verdict backed by evidence, never an error.
     expect(body.aiStatus).toBe("busy");
+    expect(body.mode).toBe("quick");
+    expect(VERDICTS).toContain(body.verdict);
+    // The reserved .example name is a red fact without any network.
+    expect(body.verdict).toBe("likely_scam");
+    expect(body.evidence[0]).toMatchObject({ name: "Domain registration", kind: "fact", status: "red" });
+    expect(body.evidence.every(isToolResult)).toBe(true);
+    expect(body.explanation.source).toBe("template");
+    expect(body.whatToDo.length).toBeGreaterThan(0);
+    expect(body.trace.every((t) => t.always)).toBe(true);
+    expect(body.stats.geminiCalls).toBe(0);
+
     expect(body.message).toEqual({ text: "Your parcel is on hold, pay $1.99 at parcel-fee.example/pay", source: "text" });
-    expect(body.claims.links.map((l: { host: string }) => l.host)).toEqual(["parcel-fee.example"]);
+    expect(body.claims.links.map((l) => l.host)).toEqual(["parcel-fee.example"]);
     expect(body.claims.amounts).toEqual([{ raw: "$1.99", currency: "USD", value: 1.99, source: "regex" }]);
-    expect(Array.isArray(body.highlights)).toBe(true);
+    expect(JSON.stringify(body).replace(/Safe Browsing/g, "")).not.toMatch(/\bsafe\b|legit|genuine/i);
   });
 
   it("accepts multipart with text only", async () => {
-    expect((await POST(multipart({ text: "hello" }))).status).toBe(200);
+    const res = await POST(multipart({ text: "hello" }));
+    expect(res.status).toBe(200);
+    expect(resultOf(await events(res)).verdict).toBe("no_scam_signs");
   });
 
   it("accepts multipart with a small image and no text", async () => {
-    expect((await POST(multipart({ image: png(1024) }))).status).toBe(200);
+    const res = await POST(multipart({ image: png(1024) }));
+    expect(res.status).toBe(200);
+    expect(resultOf(await events(res)).message.source).toBe("screenshot");
   });
 
   it("accepts an image of exactly 4 MB", async () => {
@@ -71,6 +100,11 @@ describe("POST /api/check: valid input", () => {
 
   it("accepts text at the length limit", async () => {
     expect((await POST(json({ text: "a".repeat(MAX_TEXT_CHARS) }))).status).toBe(200);
+  });
+
+  it("sets maxDuration within the Vercel Hobby limit and above the check's own cap", () => {
+    expect(maxDuration).toBeGreaterThan(BUDGETS.totalMs / 1000);
+    expect(maxDuration).toBeLessThanOrEqual(300);
   });
 });
 

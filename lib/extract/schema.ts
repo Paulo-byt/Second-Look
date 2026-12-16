@@ -41,6 +41,7 @@ export const PATTERN_TYPES = [
   "prize",
   "too_good_to_be_true",
   "payment_redirect",
+  "unexpected_fee",
   "credential_request",
   "impersonation",
 ] as const;
@@ -87,7 +88,7 @@ export const AiExtractionSchema = z.object({
   }),
   links: z.array(z.string()).describe("Every URL or domain exactly as written, including obfuscated forms like hxxp or dhl[.]com."),
   phoneNumbers: z.array(z.string()).describe("Every phone number exactly as written. Not USSD codes."),
-  ussdCodes: z.array(z.string()).describe('Every USSD or dial code exactly as written, e.g. "*20232*2#", "**21*08031234567#".'),
+  ussdCodes: z.array(z.string()).describe('Every USSD or dial code exactly as written, e.g. "*400*2#", "**21*08031234567#".'),
   emails: z.array(z.string()).describe("Every email address exactly as written."),
   amounts: z
     .array(

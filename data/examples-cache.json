@@ -1,10 +1,168 @@
 {
-  "promptVersion": "extract-v6",
+  "version": "extract-v7+agent-v1",
   "defanged": true,
   "entries": {
     "courier-fee": {
-      "messageText": "DHL Express: Your package could not be delivered due to an incomplete address. A redelivery fee of ₦850 is required. Pay within 12 hours here: hxxps://mydhlapp[.]com or your parcel will be returned to sender.",
-      "source": "text",
+      "verdict": "likely_scam",
+      "explanation": {
+        "headline": "This message is a likely scam designed to steal your money and details.",
+        "bullets": [
+          {
+            "text": "The link leads to mydhlapp[.]com instead of the official DHL website.",
+            "evidenceRefs": [
+              "e5",
+              "e3"
+            ]
+          },
+          {
+            "text": "Google Safe Browsing flags this link as a phishing site.",
+            "evidenceRefs": [
+              "e7"
+            ]
+          },
+          {
+            "text": "The message tries to rush you and demands an unexpected fee.",
+            "evidenceRefs": [
+              "e1",
+              "e2"
+            ]
+          }
+        ],
+        "source": "ai",
+        "lang": "en"
+      },
+      "whatToDo": [
+        "Don't open the link or enter any details on it.",
+        "Don't pay or send money because of this message.",
+        "If you want to check, go to dhl[.]com yourself or use the official DHL Express app, not anything in this message."
+      ],
+      "caution": null,
+      "incomplete": [],
+      "language": "en",
+      "evidence": [
+        {
+          "name": "Official website",
+          "kind": "fact",
+          "status": "red",
+          "finding": "DHL's official website is dhl[.]com. This link goes to mydhlapp[.]com, which is not DHL's.",
+          "evidence": "link: mydhlapp[.]com · official: dhl[.]com, dhl[.]co[.]uk, dhl[.]es, dhl[.]com[.]tr, dhl[.]ru, dhlparcel[.]nl, dhlproductosyservicios[.]com",
+          "source": "Curated list from Wikidata Q489815 (official website, P856), checked 2026-12-15",
+          "id": "e5",
+          "quotes": [
+            "DHL Express",
+            "hxxps://mydhlapp[.]com"
+          ]
+        },
+        {
+          "name": "Google Safe Browsing",
+          "kind": "fact",
+          "status": "red",
+          "finding": "Google Safe Browsing lists this link as a phishing or deceptive site.",
+          "evidence": "hxxps://mydhlapp[.]com · SOCIAL_ENGINEERING",
+          "source": "Google Safe Browsing",
+          "id": "e7",
+          "quotes": [
+            "hxxps://mydhlapp[.]com"
+          ]
+        },
+        {
+          "name": "Look-alike domain",
+          "kind": "fact",
+          "status": "amber",
+          "finding": "mydhlapp[.]com contains the brand name \"dhl\", but it isn't DHL's domain (dhl[.]com).",
+          "evidence": "mydhlapp[.]com",
+          "source": "Compared with official domains (curated list, Wikidata P856)",
+          "id": "e3",
+          "quotes": [
+            "hxxps://mydhlapp[.]com"
+          ]
+        },
+        {
+          "name": "Urgency",
+          "kind": "pattern",
+          "status": "amber",
+          "finding": "It rushes you with a deadline, so you act before you think.",
+          "evidence": "“Pay within 12 hours”",
+          "source": "Wording of the message",
+          "id": "e1",
+          "quotes": [
+            "Pay within 12 hours"
+          ]
+        },
+        {
+          "name": "Unexpected fee",
+          "kind": "pattern",
+          "status": "amber",
+          "finding": "It asks for a fee to release a parcel, unlock an account, claim a prize or start a job. Scams often start this way.",
+          "evidence": "“A redelivery fee of ₦850 is required.”",
+          "source": "Wording of the message",
+          "id": "e2",
+          "quotes": [
+            "A redelivery fee of ₦850 is required."
+          ]
+        },
+        {
+          "name": "Link destination",
+          "kind": "fact",
+          "status": "unknown",
+          "finding": "This link goes straight to mydhlapp[.]com. It doesn't redirect.",
+          "evidence": "hxxps://mydhlapp[.]com/ (200)",
+          "source": "Followed by hand, headers only",
+          "id": "e4",
+          "quotes": [
+            "hxxps://mydhlapp[.]com"
+          ]
+        },
+        {
+          "name": "Domain registration",
+          "kind": "fact",
+          "status": "unknown",
+          "finding": "mydhlapp[.]com was registered 8 months ago (2026-04-06).",
+          "evidence": "mydhlapp[.]com · registered 2026-04-06 · registrar: Cloudflare, Inc.",
+          "source": "RDAP · rdap[.]verisign[.]com",
+          "id": "e6",
+          "quotes": [
+            "hxxps://mydhlapp[.]com"
+          ]
+        }
+      ],
+      "highlights": [
+        {
+          "quote": "redelivery fee of ₦850 is required",
+          "status": "red",
+          "reason": "Asks for unexpected fee",
+          "evidenceRef": "warning-patterns",
+          "evidenceIds": [
+            "e2"
+          ]
+        },
+        {
+          "quote": "Pay within 12 hours",
+          "status": "amber",
+          "reason": "Creates false urgency",
+          "evidenceRef": "warning-patterns",
+          "evidenceIds": [
+            "e1"
+          ]
+        },
+        {
+          "quote": "hxxps://mydhlapp[.]com",
+          "status": "red",
+          "reason": "Suspicious delivery link",
+          "evidenceRef": "link-follower",
+          "evidenceIds": [
+            "e5",
+            "e7",
+            "e3",
+            "e4",
+            "e6"
+          ]
+        }
+      ],
+      "message": {
+        "text": "DHL Express: Your package could not be delivered due to an incomplete address. A redelivery fee of ₦850 is required. Pay within 12 hours here: hxxps://mydhlapp[.]com or your parcel will be returned to sender.",
+        "source": "text"
+      },
       "claims": {
         "language": "en",
         "channelGuess": "sms",
@@ -44,37 +202,243 @@
             "quote": "Pay within 12 hours"
           },
           {
-            "type": "payment_redirect",
+            "type": "unexpected_fee",
             "quote": "A redelivery fee of ₦850 is required."
           }
         ]
       },
-      "highlights": [
+      "aiStatus": "ok",
+      "mode": "agent",
+      "trace": [
         {
-          "quote": "A redelivery fee of ₦850 is required.",
-          "status": "red",
-          "reason": "Asks for unexpected payment",
-          "evidenceRef": "warning-patterns"
+          "id": "c1",
+          "tool": "safe_browsing",
+          "target": "hxxps://mydhlapp[.]com",
+          "round": 1,
+          "always": true,
+          "ms": 1313,
+          "evidenceIds": [
+            "e7"
+          ]
         },
         {
-          "quote": "hxxps://mydhlapp[.]com",
-          "status": "red",
-          "reason": "Suspicious delivery link",
-          "evidenceRef": "link-follower"
+          "id": "c2",
+          "tool": "domain_age",
+          "target": "mydhlapp[.]com",
+          "round": 1,
+          "always": true,
+          "ms": 1165,
+          "evidenceIds": [
+            "e6"
+          ]
         },
         {
-          "quote": "Pay within 12 hours",
-          "status": "amber",
-          "reason": "Creates artificial urgency",
-          "evidenceRef": "warning-patterns"
+          "id": "c3",
+          "tool": "lookalike_domain",
+          "target": "hxxps://mydhlapp[.]com",
+          "round": 1,
+          "always": true,
+          "ms": 581,
+          "evidenceIds": [
+            "e3"
+          ]
+        },
+        {
+          "id": "c4",
+          "tool": "official_site",
+          "target": "DHL Express",
+          "round": 1,
+          "always": true,
+          "ms": 581,
+          "evidenceIds": [
+            "e5"
+          ]
+        },
+        {
+          "id": "c5",
+          "tool": "follow_link",
+          "target": "hxxps://mydhlapp[.]com",
+          "round": 1,
+          "always": false,
+          "reason": "The link claims to be DHL; see where it really goes.",
+          "ms": 575,
+          "evidenceIds": [
+            "e4"
+          ]
+        },
+        {
+          "id": "c6",
+          "tool": "warning_patterns",
+          "target": "message wording",
+          "round": 1,
+          "always": true,
+          "ms": 0,
+          "evidenceIds": [
+            "e1",
+            "e2"
+          ]
         }
       ],
-      "aiStatus": "ok",
-      "model": "gemini-3.5-flash-lite"
+      "stats": {
+        "geminiCalls": 3,
+        "toolRounds": 1,
+        "checks": 5,
+        "ms": 13736
+      },
+      "checkedAt": "2026-12-16T07:45:59.789Z"
     },
     "bvn-suspended": {
-      "messageText": "Dear Customer, your BVN has been suspended due to incomplete KYC and your account will be restricted in 24hrs. Verify here: gtbank-bvn-update[[.]]example/verify to avoid permanent blocking. - GTBank",
-      "source": "text",
+      "verdict": "likely_scam",
+      "explanation": {
+        "headline": "This message is a likely scam using a fake bank website link.",
+        "bullets": [
+          {
+            "text": "The link uses a fake address that does not belong to GTBank.",
+            "evidenceRefs": [
+              "e3",
+              "e6"
+            ]
+          },
+          {
+            "text": "The domain name used in the link cannot even work on the internet.",
+            "evidenceRefs": [
+              "e4"
+            ]
+          },
+          {
+            "text": "The message uses false threats and urgent deadlines to rush you.",
+            "evidenceRefs": [
+              "e1",
+              "e2"
+            ]
+          }
+        ],
+        "source": "ai",
+        "lang": "en"
+      },
+      "whatToDo": [
+        "Don't open the link or enter any details on it.",
+        "Never share an OTP, PIN, password or recovery phrase. No real company will ask you for it.",
+        "If you want to check, go to gtbank[.]com yourself or use the official GTBank app, not anything in this message."
+      ],
+      "caution": null,
+      "incomplete": [],
+      "language": "en",
+      "evidence": [
+        {
+          "name": "Look-alike domain",
+          "kind": "fact",
+          "status": "red",
+          "finding": "gtbank-bvn-update[.]example adds words to the brand name \"gtbank\", but it isn't GTBank's domain (gtbank[.]com).",
+          "evidence": "gtbank-bvn-update[.]example",
+          "source": "Compared with official domains (curated list, Wikidata P856)",
+          "id": "e3",
+          "quotes": [
+            "gtbank-bvn-update[[.]]example/verify"
+          ]
+        },
+        {
+          "name": "Domain registration",
+          "kind": "fact",
+          "status": "red",
+          "finding": "gtbank-bvn-update[.]example can't exist: .example is a reserved name that never works on the internet.",
+          "evidence": ".example · reserved by IANA (RFC 2606 / RFC 6761)",
+          "source": "IANA special-use domain names",
+          "id": "e4",
+          "quotes": [
+            "gtbank-bvn-update[[.]]example/verify"
+          ]
+        },
+        {
+          "name": "Official website",
+          "kind": "fact",
+          "status": "red",
+          "finding": "GTBank's official website is gtbank[.]com. This link goes to gtbank-bvn-update[.]example, which is not GTBank's.",
+          "evidence": "link: gtbank-bvn-update[.]example · official: gtbank[.]com",
+          "source": "Curated list from Wikidata Q579747 (official website, P856), checked 2026-12-15",
+          "id": "e6",
+          "quotes": [
+            "GTBank",
+            "gtbank-bvn-update[[.]]example/verify"
+          ]
+        },
+        {
+          "name": "Threat",
+          "kind": "pattern",
+          "status": "amber",
+          "finding": "It threatens a penalty, block or loss if you don't act.",
+          "evidence": "“your BVN has been suspended due to incomplete KYC and your account will be restricted in 24hrs”",
+          "source": "Wording of the message",
+          "id": "e1",
+          "quotes": [
+            "your BVN has been suspended due to incomplete KYC and your account will be restricted in 24hrs"
+          ]
+        },
+        {
+          "name": "Urgency",
+          "kind": "pattern",
+          "status": "amber",
+          "finding": "It rushes you with a deadline, so you act before you think.",
+          "evidence": "“restricted in 24hrs”",
+          "source": "Wording of the message",
+          "id": "e2",
+          "quotes": [
+            "restricted in 24hrs"
+          ]
+        },
+        {
+          "name": "Link destination",
+          "kind": "fact",
+          "status": "unknown",
+          "finding": "gtbank-bvn-update[.]example doesn't resolve right now, so nothing loads there. The site may have been taken down.",
+          "evidence": "hxxp://gtbank-bvn-update[.]example/verify",
+          "source": "Followed by hand, headers only",
+          "id": "e5",
+          "quotes": [
+            "gtbank-bvn-update[[.]]example/verify"
+          ]
+        },
+        {
+          "name": "Google Safe Browsing",
+          "kind": "fact",
+          "status": "unknown",
+          "finding": "Not on Google's known-threat list (new scam sites often aren't yet).",
+          "evidence": "hxxp://gtbank-bvn-update[.]example/verify",
+          "source": "Google Safe Browsing",
+          "id": "e7",
+          "quotes": [
+            "gtbank-bvn-update[[.]]example/verify"
+          ]
+        }
+      ],
+      "highlights": [
+        {
+          "quote": "BVN has been suspended",
+          "status": "red",
+          "reason": "Fear tactic regarding bank account",
+          "evidenceRef": "warning-patterns",
+          "evidenceIds": [
+            "e1"
+          ]
+        },
+        {
+          "quote": "gtbank-bvn-update[[.]]example/verify",
+          "status": "red",
+          "reason": "Suspicious phishing link",
+          "evidenceRef": "link-follower",
+          "evidenceIds": [
+            "e3",
+            "e4",
+            "e6",
+            "e5",
+            "e7"
+          ]
+        }
+      ],
+      "message": {
+        "text": "Dear Customer, your BVN has been suspended due to incomplete KYC and your account will be restricted in 24hrs. Verify here: gtbank-bvn-update[[.]]example/verify to avoid permanent blocking. - GTBank",
+        "source": "text"
+      },
       "claims": {
         "language": "en",
         "channelGuess": "sms",
@@ -103,44 +467,209 @@
         ],
         "patterns": [
           {
+            "type": "threat",
+            "quote": "your BVN has been suspended due to incomplete KYC and your account will be restricted in 24hrs"
+          },
+          {
             "type": "urgency",
             "quote": "restricted in 24hrs"
-          },
-          {
-            "type": "threat",
-            "quote": "permanent blocking"
-          },
-          {
-            "type": "impersonation",
-            "quote": "GTBank"
           }
         ]
       },
-      "highlights": [
+      "aiStatus": "ok",
+      "mode": "agent",
+      "trace": [
         {
-          "quote": "your BVN has been suspended",
-          "status": "red",
-          "reason": "False account suspension claim"
+          "id": "c1",
+          "tool": "safe_browsing",
+          "target": "hxxp://gtbank-bvn-update[.]example/verify",
+          "round": 1,
+          "always": true,
+          "ms": 649,
+          "evidenceIds": [
+            "e7"
+          ]
         },
         {
-          "quote": "restricted in 24hrs",
-          "status": "amber",
-          "reason": "Creates false urgency",
-          "evidenceRef": "warning-patterns"
+          "id": "c2",
+          "tool": "domain_age",
+          "target": "gtbank-bvn-update[.]example",
+          "round": 1,
+          "always": true,
+          "ms": 15,
+          "evidenceIds": [
+            "e4"
+          ]
         },
         {
-          "quote": "gtbank-bvn-update[[.]]example/verify",
-          "status": "red",
-          "reason": "Suspicious phishing link",
-          "evidenceRef": "link-follower"
+          "id": "c3",
+          "tool": "lookalike_domain",
+          "target": "hxxp://gtbank-bvn-update[.]example/verify",
+          "round": 1,
+          "always": true,
+          "ms": 15,
+          "evidenceIds": [
+            "e3"
+          ]
+        },
+        {
+          "id": "c4",
+          "tool": "official_site",
+          "target": "GTBank",
+          "round": 1,
+          "always": true,
+          "ms": 132,
+          "evidenceIds": [
+            "e6"
+          ]
+        },
+        {
+          "id": "c5",
+          "tool": "follow_link",
+          "target": "hxxp://gtbank-bvn-update[.]example/verify",
+          "round": 1,
+          "always": false,
+          "reason": "The link claims to be GTBank; see where it really goes.",
+          "ms": 124,
+          "evidenceIds": [
+            "e5"
+          ]
+        },
+        {
+          "id": "c6",
+          "tool": "warning_patterns",
+          "target": "message wording",
+          "round": 1,
+          "always": true,
+          "ms": 5,
+          "evidenceIds": [
+            "e1",
+            "e2"
+          ]
         }
       ],
-      "aiStatus": "ok",
-      "model": "gemini-3.5-flash-lite"
+      "stats": {
+        "geminiCalls": 4,
+        "toolRounds": 1,
+        "checks": 5,
+        "ms": 10407
+      },
+      "checkedAt": "2026-12-16T07:45:59.789Z"
     },
     "mum-new-number": {
-      "messageText": "Na Mummy dey talk o. My phone don spoil, na this my new number. Abeg send me 15k sharp sharp for one urgent matter, I go explain later. No tell your papa. Send am to Opay 0803 000 0001.",
-      "source": "text",
+      "verdict": "suspicious",
+      "explanation": {
+        "headline": "Dis message get warning signs wey show say person fit dey impersonate your mama.",
+        "bullets": [
+          {
+            "text": "The message claim say e come from a new number, wey be common style to pretend to be person you know.",
+            "evidenceRefs": [
+              "e2"
+            ]
+          },
+          {
+            "text": "E dey rush you to send money sharp sharp for urgent matter.",
+            "evidenceRefs": [
+              "e3"
+            ]
+          },
+          {
+            "text": "E still dey beg you make you keep am secret so you no go check.",
+            "evidenceRefs": [
+              "e4"
+            ]
+          }
+        ],
+        "source": "ai",
+        "lang": "pcm"
+      },
+      "whatToDo": [
+        "Call dem for the number wey you don get for dem before you send anything.",
+        "No pay or send any money because of dis message.",
+        "If anything still dey worry you, contact the sender with number or website wey you already trust."
+      ],
+      "caution": null,
+      "incomplete": [],
+      "language": "pcm",
+      "evidence": [
+        {
+          "name": "New number",
+          "kind": "pattern",
+          "status": "amber",
+          "finding": "It says the sender has a new number, a common way to impersonate someone you know.",
+          "evidence": "“na this my new number”",
+          "source": "Wording of the message",
+          "id": "e2",
+          "quotes": [
+            "na this my new number"
+          ]
+        },
+        {
+          "name": "Urgency",
+          "kind": "pattern",
+          "status": "amber",
+          "finding": "It rushes you with a deadline, so you act before you think.",
+          "evidence": "“sharp sharp for one urgent matter”",
+          "source": "Wording of the message",
+          "id": "e3",
+          "quotes": [
+            "sharp sharp for one urgent matter"
+          ]
+        },
+        {
+          "name": "Secrecy",
+          "kind": "pattern",
+          "status": "amber",
+          "finding": "It asks you to keep it secret, which stops you checking with someone.",
+          "evidence": "“No tell your papa.”",
+          "source": "Wording of the message",
+          "id": "e4",
+          "quotes": [
+            "No tell your papa."
+          ]
+        },
+        {
+          "name": "Phone number",
+          "kind": "fact",
+          "status": "unknown",
+          "finding": "0803 000 0001 is a valid Nigeria mobile number.",
+          "evidence": "+2348030000001 · NG · MOBILE",
+          "source": "libphonenumber (Google's phone numbering data)",
+          "id": "e1",
+          "quotes": [
+            "0803 000 0001"
+          ]
+        }
+      ],
+      "highlights": [
+        {
+          "quote": "My phone don spoil, na this my new number.",
+          "status": "amber",
+          "reason": "Claims to be using a new number",
+          "evidenceRef": "warning-patterns",
+          "evidenceIds": [
+            "e2"
+          ]
+        },
+        {
+          "quote": "send me 15k sharp sharp",
+          "status": "red",
+          "reason": "Demands urgent money transfer"
+        },
+        {
+          "quote": "No tell your papa.",
+          "status": "amber",
+          "reason": "Asks for secrecy",
+          "evidenceRef": "warning-patterns",
+          "evidenceIds": [
+            "e4"
+          ]
+        }
+      ],
+      "message": {
+        "text": "Na Mummy dey talk o. My phone don spoil, na this my new number. Abeg send me 15k sharp sharp for one urgent matter, I go explain later. No tell your papa. Send am to Opay 0803 000 0001.",
+        "source": "text"
+      },
       "claims": {
         "language": "pcm",
         "channelGuess": "sms",
@@ -188,34 +717,155 @@
           }
         ]
       },
-      "highlights": [
+      "aiStatus": "ok",
+      "mode": "agent",
+      "trace": [
         {
-          "quote": "My phone don spoil, na this my new number.",
-          "status": "amber",
-          "reason": "Claims to be using a new number",
-          "evidenceRef": "warning-patterns"
+          "id": "c1",
+          "tool": "phone_check",
+          "target": "+2348030000001",
+          "round": 1,
+          "always": false,
+          "reason": "Check the phone number the sender is using from a new number.",
+          "ms": 16,
+          "evidenceIds": [
+            "e1"
+          ]
         },
         {
-          "quote": "send me 15k sharp sharp",
-          "status": "red",
-          "reason": "Demands money urgently"
-        },
-        {
-          "quote": "No tell your papa.",
-          "status": "amber",
-          "reason": "Asks for secrecy",
-          "evidenceRef": "warning-patterns"
+          "id": "c2",
+          "tool": "warning_patterns",
+          "target": "message wording",
+          "round": 1,
+          "always": true,
+          "ms": 0,
+          "evidenceIds": [
+            "e2",
+            "e3",
+            "e4"
+          ]
         }
       ],
-      "aiStatus": "ok",
-      "model": "gemini-3.5-flash-lite"
+      "stats": {
+        "geminiCalls": 4,
+        "toolRounds": 1,
+        "checks": 1,
+        "ms": 20266
+      },
+      "checkedAt": "2026-12-16T07:45:59.789Z"
     },
     "job-upfront-fee": {
-      "messageText": "Hello, I'm Grace from BrightPath Recruitment. You have been shortlisted for a remote data entry role paying $450 weekly, no experience needed. To secure your slot, pay a one-time training fee of ₦12,500 today. Chat with HR on WhatsApp: +44 7700 900123.",
-      "source": "text",
+      "verdict": "suspicious",
+      "explanation": {
+        "headline": "This message shows warning signs of a job scam.",
+        "bullets": [
+          {
+            "text": "The message asks for an upfront training fee to get the job.",
+            "evidenceRefs": [
+              "e2"
+            ]
+          },
+          {
+            "text": "The job offers high pay with no experience required, which is suspicious.",
+            "evidenceRefs": [
+              "e3"
+            ]
+          },
+          {
+            "text": "The contact number provided is not a valid assigned phone number.",
+            "evidenceRefs": [
+              "e1"
+            ]
+          }
+        ],
+        "source": "ai",
+        "lang": "en"
+      },
+      "whatToDo": [
+        "Real employers don't charge you to get a job. Don't pay the fee.",
+        "Don't pay or send money because of this message.",
+        "If anything still feels off, contact the sender using a number or website you already trust."
+      ],
+      "caution": null,
+      "incomplete": [],
+      "language": "en",
+      "evidence": [
+        {
+          "name": "Phone number",
+          "kind": "fact",
+          "status": "amber",
+          "finding": "+44 7700 900123 isn't a valid number: no phone network has been given that number range.",
+          "evidence": "+447700900123 · not in an assigned range",
+          "source": "libphonenumber (Google's phone numbering data)",
+          "id": "e1",
+          "quotes": [
+            "+44 7700 900123"
+          ]
+        },
+        {
+          "name": "Unexpected fee",
+          "kind": "pattern",
+          "status": "amber",
+          "finding": "It asks for a fee to release a parcel, unlock an account, claim a prize or start a job. Scams often start this way.",
+          "evidence": "“pay a one-time training fee of ₦12,500 today”",
+          "source": "Wording of the message",
+          "id": "e2",
+          "quotes": [
+            "pay a one-time training fee of ₦12,500 today"
+          ]
+        },
+        {
+          "name": "Too good to be true",
+          "kind": "pattern",
+          "status": "amber",
+          "finding": "The offer is too good to be true.",
+          "evidence": "“paying $450 weekly, no experience needed”",
+          "source": "Wording of the message",
+          "id": "e3",
+          "quotes": [
+            "paying $450 weekly, no experience needed"
+          ]
+        },
+        {
+          "name": "Official website",
+          "kind": "fact",
+          "status": "unknown",
+          "finding": "We couldn't confirm BrightPath Recruitment's official website, so we can't compare the links with it. Don't assume a link is theirs.",
+          "evidence": "",
+          "source": "Curated list and Wikidata (official website, P856)",
+          "id": "e4",
+          "quotes": [
+            "BrightPath Recruitment"
+          ]
+        }
+      ],
+      "highlights": [
+        {
+          "quote": "pay a one-time training fee of ₦12,500 today",
+          "status": "red",
+          "reason": "Asks for an upfront training fee",
+          "evidenceRef": "warning-patterns",
+          "evidenceIds": [
+            "e2"
+          ]
+        },
+        {
+          "quote": "paying $450 weekly, no experience needed",
+          "status": "amber",
+          "reason": "Too good to be true job offer",
+          "evidenceRef": "warning-patterns",
+          "evidenceIds": [
+            "e3"
+          ]
+        }
+      ],
+      "message": {
+        "text": "Hello, I'm Grace from BrightPath Recruitment. You have been shortlisted for a remote data entry role paying $450 weekly, no experience needed. To secure your slot, pay a one-time training fee of ₦12,500 today. Chat with HR on WhatsApp: +44 7700 900123.",
+        "source": "text"
+      },
       "claims": {
         "language": "en",
-        "channelGuess": "unknown",
+        "channelGuess": "sms",
         "claimKind": "job_offer",
         "claimedSender": {
           "name": "BrightPath Recruitment",
@@ -254,41 +904,61 @@
         ],
         "patterns": [
           {
+            "type": "unexpected_fee",
+            "quote": "pay a one-time training fee of ₦12,500 today"
+          },
+          {
             "type": "too_good_to_be_true",
-            "quote": "no experience needed"
-          },
-          {
-            "type": "payment_redirect",
-            "quote": "pay a one-time training fee of ₦12,500"
-          },
-          {
-            "type": "urgency",
-            "quote": "today"
+            "quote": "paying $450 weekly, no experience needed"
           }
         ]
       },
-      "highlights": [
+      "aiStatus": "ok",
+      "mode": "agent",
+      "trace": [
         {
-          "quote": "pay a one-time training fee of ₦12,500",
-          "status": "red",
-          "reason": "Jobs should not require a fee",
-          "evidenceRef": "warning-patterns"
+          "id": "c1",
+          "tool": "official_site",
+          "target": "BrightPath Recruitment",
+          "round": 1,
+          "always": true,
+          "ms": 726,
+          "evidenceIds": [
+            "e4"
+          ]
         },
         {
-          "quote": "no experience needed",
-          "status": "amber",
-          "reason": "Unrealistic job offer",
-          "evidenceRef": "warning-patterns"
+          "id": "c2",
+          "tool": "phone_check",
+          "target": "+447700900123",
+          "round": 1,
+          "always": false,
+          "reason": "The recruitment agency asks the reader to call this number about the job.",
+          "ms": 1,
+          "evidenceIds": [
+            "e1"
+          ]
         },
         {
-          "quote": "+44 7700 900123",
-          "status": "amber",
-          "reason": "Contact via foreign number",
-          "evidenceRef": "phone-number"
+          "id": "c3",
+          "tool": "warning_patterns",
+          "target": "message wording",
+          "round": 1,
+          "always": true,
+          "ms": 0,
+          "evidenceIds": [
+            "e2",
+            "e3"
+          ]
         }
       ],
-      "aiStatus": "ok",
-      "model": "gemini-3.5-flash-lite"
+      "stats": {
+        "geminiCalls": 3,
+        "toolRounds": 1,
+        "checks": 2,
+        "ms": 7704
+      },
+      "checkedAt": "2026-12-16T07:45:59.789Z"
     }
   }
 }

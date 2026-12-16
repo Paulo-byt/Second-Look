@@ -41,7 +41,7 @@ export function timeLeft(deps: Pick<ToolDeps, "deadline">, capMs: number): numbe
 /** Builds a result row for a tool, validated against the contract (rule f). */
 export function row(
   meta: ToolMeta,
-  r: { status: ToolStatus; finding: string; evidence?: string; kind?: ToolKind; source?: string; name?: string },
+  r: { status: ToolStatus; finding: string; evidence?: string; kind?: ToolKind; source?: string; name?: string; unavailable?: boolean },
 ): ToolResult {
   return toolResult({
     name: r.name ?? meta.name,
@@ -50,6 +50,7 @@ export function row(
     finding: r.finding,
     evidence: r.evidence ?? "",
     source: r.source ?? meta.source,
+    ...(r.unavailable ? { unavailable: true } : {}),
   });
 }
 

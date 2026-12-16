@@ -53,7 +53,7 @@ export function describe(official: Official | null | "error", input: OfficialInp
   const name = input.sender.name;
   if (!name || !ORG_TYPES.has(input.sender.type)) return [];
   if (official === "error") {
-    return [row(meta, { status: "unknown", finding: `Couldn't look up ${name}'s official website right now.`, evidence: "" })];
+    return [row(meta, { status: "unknown", finding: `Couldn't look up ${name}'s official website right now.`, evidence: "", unavailable: true })];
   }
   if (!official) {
     return [

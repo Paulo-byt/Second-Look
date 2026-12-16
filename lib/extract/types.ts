@@ -43,7 +43,7 @@ export interface AmountFind {
 export interface UssdFind {
   /** Exactly as written. */
   raw: string;
-  /** Without spaces, e.g. "*20232*2#". */
+  /** Without spaces, e.g. "*400*2#". */
   code: string;
   source: FindSource;
 }

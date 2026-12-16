@@ -4,23 +4,20 @@ import { ArrowRight, CircleAlert, ImagePlus, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ClipboardEvent, type FormEvent } from "react";
 import { EXAMPLES } from "@/lib/check/examples";
 import { MAX_ORIGINAL_IMAGE_BYTES, MAX_TEXT_CHARS } from "@/lib/check/limits";
-import type { CheckResponse } from "@/lib/check/types";
+import type { CheckEvent } from "@/lib/check/types";
+import { applyEvent, EMPTY_VIEW, parseLines, type CheckView } from "@/lib/check/view";
 import { ImagePrepError, prepareScreenshot } from "@/lib/image/downscale";
 import { Button, Card, Chip, Eyebrow } from "@/components/ui";
-import { ResultSkeleton, ResultView } from "./ResultView";
+import { ResultView } from "./ResultView";
 
 type State =
   | { phase: "idle" }
-  | { phase: "loading"; slow: boolean }
-  | { phase: "done"; result: CheckResponse }
+  | { phase: "streaming"; view: CheckView; slow: boolean }
   | { phase: "error"; error: string };
 
-/** Minimum time the skeleton shows, so results don't flash in. */
-const MIN_LOADING_MS = 700;
 /** After this, tell the user the AI is slow rather than leave them guessing. */
 const SLOW_AFTER_MS = 6000;
-
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const FAILED = "Something went wrong. Please try again.";
 
 function formatBytes(n: number) {
   return n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`;
@@ -41,14 +38,14 @@ export function Checker() {
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  const loadingStarted = state.phase === "loading";
+  const [run, setRun] = useState(0);
   useEffect(() => {
-    if (!loadingStarted) return;
+    if (!run) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     resultsRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-    const t = setTimeout(() => setState((s) => (s.phase === "loading" ? { phase: "loading", slow: true } : s)), SLOW_AFTER_MS);
+    const t = setTimeout(() => setState((s) => (s.phase === "streaming" && !s.view.message ? { ...s, slow: true } : s)), SLOW_AFTER_MS);
     return () => clearTimeout(t);
-  }, [loadingStarted]);
+  }, [run]);
 
   async function pickImage(file: File | undefined) {
     if (!file) return;
@@ -94,7 +91,8 @@ export function Checker() {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
-    setState({ phase: "loading", slow: false });
+    setState({ phase: "streaming", view: EMPTY_VIEW, slow: false });
+    setRun((n) => n + 1);
 
     let body: BodyInit;
     let headers: HeadersInit | undefined;
@@ -108,25 +106,42 @@ export function Checker() {
       headers = { "Content-Type": "application/json" };
     }
 
+    // The checker streams NDJSON events: each one updates the view as it lands.
+    let view = EMPTY_VIEW;
+    const apply = (event: CheckEvent) => {
+      if (event.type === "error") {
+        setState({ phase: "error", error: event.error || FAILED });
+        return false;
+      }
+      view = applyEvent(view, event);
+      setState((s) => (s.phase === "streaming" ? { ...s, view } : s));
+      return true;
+    };
     try {
-      const [res] = await Promise.all([
-        fetch("/api/check", { method: "POST", body, headers, signal: controller.signal }),
-        wait(MIN_LOADING_MS),
-      ]);
-      const data = (await res.json().catch(() => ({ error: "" }))) as CheckResponse | { error: string };
-      if (!res.ok || "error" in data) {
-        const error = "error" in data && data.error ? data.error : "Something went wrong. Please try again.";
-        setState({ phase: "error", error });
+      const res = await fetch("/api/check", { method: "POST", body, headers, signal: controller.signal });
+      if (!res.ok || !res.body) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        setState({ phase: "error", error: data.error || FAILED });
         return;
       }
-      setState({ phase: "done", result: data });
+      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        const { events, rest } = parseLines(buffer + value);
+        buffer = rest;
+        for (const event of events) if (!apply(event)) return;
+      }
+      for (const event of parseLines(buffer + "\n").events) if (!apply(event)) return;
+      if (!view.complete) setState({ phase: "error", error: "The check stopped before it finished. Please try again." });
     } catch (err) {
       if ((err as Error).name === "AbortError") return;
       setState({ phase: "error", error: "Couldn't reach the checker. Check your connection and try again." });
     }
   }
 
-  const loading = state.phase === "loading";
+  const loading = state.phase === "streaming" && !state.view.complete;
   const describedBy = [ids.hint, fieldError ? ids.error : null].filter(Boolean).join(" ");
 
   return (
@@ -256,21 +271,20 @@ export function Checker() {
 
       <div ref={resultsRef} className="mx-auto w-full max-w-page scroll-mt-6 px-5 sm:px-8">
         <p role="status" className="sr-only">
-          {state.phase === "loading" && "Checking the message."}
-          {state.phase === "done" &&
-            (state.result.aiStatus === "ok" ? "Message read. Results below." : "The AI is busy. Showing what we found without it.")}
+          {loading && "Checking the message."}
+          {state.phase === "streaming" && state.view.verdict && `Verdict: ${state.view.verdict.verdict.replace(/_/g, " ")}.`}
+          {state.phase === "streaming" && state.view.complete && " Results below."}
           {state.phase === "error" && state.error}
         </p>
         {state.phase !== "idle" && (
           <div className="pt-16 sm:pt-20" aria-busy={loading}>
-            {state.phase === "loading" && <ResultSkeleton slow={state.slow} />}
             {state.phase === "error" && (
-              <Card className="flex items-start gap-3 p-5 text-base text-text-2">
+              <Card className="mb-6 flex items-start gap-3 p-5 text-base text-text-2">
                 <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0 text-muted" />
                 {state.error}
               </Card>
             )}
-            {state.phase === "done" && <ResultView result={state.result} />}
+            {state.phase === "streaming" && <ResultView key={run} view={state.view} slow={state.slow} />}
           </div>
         )}
       </div>

@@ -21,7 +21,8 @@ export const statusStyles: Record<
     dot: "bg-green ring-4 ring-green-tint",
     tint: "bg-green-tint border-green-edge",
     text: "text-green",
-    label: "Nothing found",
+    // Green means one thing: matches the brand's official website.
+    label: "Official match",
   },
   unknown: {
     dot: "border-[1.5px] border-subtle bg-transparent",

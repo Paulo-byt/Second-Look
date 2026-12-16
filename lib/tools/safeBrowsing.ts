@@ -35,7 +35,7 @@ export async function run(input: { urls: string[] }, deps: ToolDeps): Promise<To
   const urls = [...new Set(input.urls)].slice(0, 50);
   if (!urls.length) return [];
   if (!deps.safeBrowsingKey) {
-    return [row(meta, { status: "unknown", finding: "Google Safe Browsing isn't set up on this server, so this list wasn't checked.", evidence: "" })];
+    return [row(meta, { status: "unknown", finding: "Google Safe Browsing isn't set up on this server, so this list wasn't checked.", evidence: "", unavailable: true })];
   }
   let res: { status: number; json: SbResponse | null };
   try {
@@ -56,10 +56,10 @@ export async function run(input: { urls: string[] }, deps: ToolDeps): Promise<To
       maxRedirects: 0,
     });
   } catch {
-    return [row(meta, { status: "unknown", finding: "Couldn't check Google Safe Browsing right now.", evidence: "" })];
+    return [row(meta, { status: "unknown", finding: "Couldn't check Google Safe Browsing right now.", evidence: "", unavailable: true })];
   }
   if (res.status !== 200) {
-    return [row(meta, { status: "unknown", finding: "Couldn't check Google Safe Browsing right now.", evidence: `HTTP ${res.status}` })];
+    return [row(meta, { status: "unknown", finding: "Couldn't check Google Safe Browsing right now.", evidence: `HTTP ${res.status}`, unavailable: true })];
   }
 
   const matches = res.json?.matches ?? [];

@@ -16,7 +16,7 @@ describe("domain age (RDAP)", () => {
   it.each([
     ["2026-12-10T08:00:00Z", "red", "6 days ago"],
     ["2026-09-01T08:00:00Z", "amber", "3 months ago"],
-    ["2019-03-01T08:00:00Z", "green", "7 years ago"],
+    ["2019-03-01T08:00:00Z", "unknown", "7 years ago"], // old is neutral, never green
   ])("registered %s is %s", async (date, status, age) => {
     const http = fakeHttp({ [BOOTSTRAP_URL]: BOOTSTRAP, "https://rdap.nic.top.example/domain/dhl-delivery.top": registered(date) });
     const [r] = await run({ host: "www.dhl-delivery.top" }, testDeps({ http }));

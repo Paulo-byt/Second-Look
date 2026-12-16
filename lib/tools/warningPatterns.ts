@@ -22,6 +22,7 @@ export const PATTERN_FINDING: Record<PatternType, string> = {
   prize: "It offers a prize or reward you didn't enter for.",
   too_good_to_be_true: "The offer is too good to be true.",
   payment_redirect: "It asks you to pay into a new or unusual account.",
+  unexpected_fee: "It asks for a fee to release a parcel, unlock an account, claim a prize or start a job. Scams often start this way.",
   credential_request: "It asks for a code, password, PIN or recovery phrase. Real organisations never ask for these.",
   impersonation: "It presents itself as someone it may not be.",
 };

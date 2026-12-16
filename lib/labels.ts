@@ -56,6 +56,7 @@ export const PATTERN_LABEL: Record<PatternType, string> = {
   prize: "Prize or reward",
   too_good_to_be_true: "Too good to be true",
   payment_redirect: "Payment to a new account",
+  unexpected_fee: "Unexpected fee",
   credential_request: "Asks for codes or passwords",
   impersonation: "Impersonation",
 };

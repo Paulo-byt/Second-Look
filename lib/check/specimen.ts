@@ -15,19 +15,18 @@ const SAMPLE_DOMAIN = "parcel-redelivery-fee.example";
 
 export const SPECIMEN: {
   verdict: Verdict;
-  summary: string;
+  headline: string;
   whatToDo: string[];
   highlights: Highlight[];
   evidence: ToolResult[];
 } = {
   verdict: "likely_scam",
-  summary:
+  headline:
     "This looks like a fake delivery-fee text. Its link leads to a website that doesn't exist, and it pushes you to pay fast.",
   whatToDo: [
-    "Don't tap the link and don't pay anything.",
-    "If you're expecting a parcel, check it in the courier's own app, or type their web address yourself.",
-    "If you already entered card details, call your bank now on the number printed on your card.",
-    "Block the sender and delete the message.",
+    "Don't open the link or enter any details on it.",
+    "Don't pay or send money because of this message.",
+    "If you already clicked, paid or shared details, call your bank or the company now on a number you trust.",
   ],
   highlights: [
     { quote: "FINAL NOTICE", status: "amber", reason: "Pressure wording" },
@@ -57,15 +56,15 @@ export const SPECIMEN: {
       source: "RDAP registry lookup",
     }),
     toolResult({
-      name: "Payment request",
+      name: "Unexpected fee",
       kind: "pattern",
-      status: "red",
-      finding: "Asks for a small fee to release a parcel, a common way to collect card details.",
+      status: "amber",
+      finding: "It asks for a fee to release a parcel, unlock an account, claim a prize or start a job. Scams often start this way.",
       evidence: "“unpaid customs fee of $1.99”",
       source: "Second Look warning patterns",
     }),
     toolResult({
-      name: "Pressure tactics",
+      name: "Urgency",
       kind: "pattern",
       status: "amber",
       finding: "Uses a deadline and “final notice” wording to rush you.",
@@ -75,18 +74,10 @@ export const SPECIMEN: {
     toolResult({
       name: "Google Safe Browsing",
       kind: "fact",
-      status: "green",
+      status: "unknown",
       finding: "Not on Google's lists of dangerous sites. New scam sites often aren't listed yet.",
       evidence: "0 matches · 1 URL checked",
       source: "Google Safe Browsing API v4",
-    }),
-    toolResult({
-      name: "Official website",
-      kind: "fact",
-      status: "unknown",
-      finding: "The message doesn't name a courier, so there's no official site to compare it with.",
-      evidence: "brand: not stated",
-      source: "Curated list + Wikidata (P856)",
     }),
   ],
 };

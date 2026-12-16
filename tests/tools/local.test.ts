@@ -73,7 +73,7 @@ describe("USSD check", () => {
     expect(ussd({ code: "*21#" })[0].status).toBe("amber");
   });
 
-  it.each(["*20232*2#", "*737#", "*556#", "*310#", "*894*1000#"])("%s is a neutral service-code fact", (code) => {
+  it.each(["*123#", "*400*2#", "*555*1*2#", "*999#", "*894*1000#"])("%s (brand-free) is a neutral service-code fact", (code) => {
     const rows = ussd({ code });
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ kind: "fact", status: "unknown" });

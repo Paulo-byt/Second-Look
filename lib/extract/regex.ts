@@ -166,7 +166,7 @@ export function findPhones(text: string, region: CountryCode, exclude: Array<[nu
 
 // ---------------------------------------------------------------- USSD codes
 
-/** *123#, *20232*2#, **21*+2348031234567#, *#21#, ##002# */
+/** *123#, *400*2#, **21*+2348031234567#, *#21#, ##002# */
 const USSD_RE = /(?<![\p{L}\p{N}*#+])(?:\*\*|\*#|##|\*|#)\d{1,6}(?:\*[\d+]{1,20})*#(?![\p{L}\p{N}#*])/gu;
 
 /** Where each USSD code sits in the text, as [start, end) spans. */

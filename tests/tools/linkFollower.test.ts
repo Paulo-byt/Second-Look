@@ -106,7 +106,9 @@ describe("link follower", () => {
     expect(gone.rows[0]).toMatchObject({ status: "unknown" });
     expect(gone.rows[0].finding).toMatch(/doesn't resolve/);
     expect(slow.rows[0]).toMatchObject({ status: "unknown" });
-    expect(slow.rows[0].finding).toMatch(/Couldn't reach slow\.example in time/);
+    expect(slow.rows[0].finding).toMatch(/Couldn.t reach slow\.example right now/);
+    expect(slow.rows[0].unavailable).toBe(true);
+    expect(gone.rows[0].unavailable).toBeUndefined();
   });
 
   it("stays within its time budget", async () => {

@@ -1,4 +1,5 @@
-export type MarkTone = "red" | "amber";
+/** red/amber: highlights from the reading. focus: words an evidence row is about, shown on request. */
+export type MarkTone = "red" | "amber" | "focus";
 
 export interface Mark {
   /** Exact substring of the text to mark. */
@@ -6,6 +7,10 @@ export interface Mark {
   tone: MarkTone;
   /** Short reason, read out to screen readers. */
   label?: string;
+  /** Evidence row ids this phrase links to (tap the phrase to jump to them). */
+  evidenceIds?: string[];
+  /** The phrase you jumped to from an evidence row. */
+  active?: boolean;
 }
 
 export type Segment = { text: string; mark?: Mark };

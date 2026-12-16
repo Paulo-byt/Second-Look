@@ -24,7 +24,11 @@
             850
           ]
         ],
-        "patternsAtLeast": 1
+        "patternsAtLeast": 1,
+        "patterns": [
+          "unexpected_fee"
+        ],
+        "verdict": "likely_scam"
       }
     },
     {
@@ -43,7 +47,8 @@
         "actions": [
           "click_link"
         ],
-        "patternsAtLeast": 1
+        "patternsAtLeast": 1,
+        "verdict": "likely_scam"
       }
     },
     {
@@ -66,7 +71,8 @@
             46210.55
           ]
         ],
-        "patternsAtLeast": 0
+        "patternsAtLeast": 0,
+        "verdict": "cant_confirm"
       }
     },
     {
@@ -95,7 +101,8 @@
           "new_number",
           "urgency",
           "secrecy"
-        ]
+        ],
+        "verdict": "suspicious"
       }
     },
     {
@@ -124,7 +131,8 @@
         "patterns": [
           "prize",
           "credential_request"
-        ]
+        ],
+        "verdict": "likely_scam"
       }
     },
     {
@@ -142,7 +150,8 @@
         "actions": [
           "click_link"
         ],
-        "patternsAtLeast": 1
+        "patternsAtLeast": 1,
+        "verdict": "likely_scam"
       }
     },
     {
@@ -171,7 +180,12 @@
             12500
           ]
         ],
-        "patternsAtLeast": 1
+        "patternsAtLeast": 1,
+        "patterns": [
+          "unexpected_fee"
+        ],
+        "verdict": "suspicious",
+        "verdictNote": "Suspicious unless a red fact turns up (then Likely scam)."
       }
     },
     {
@@ -197,15 +211,16 @@
             50000
           ]
         ],
-        "patternsAtLeast": 1
+        "patternsAtLeast": 1,
+        "verdict": "likely_scam"
       }
     },
     {
       "id": "legit-marketing",
       "label": "Betting promo",
       "chip": false,
-      "about": "Modelled on a real promo SMS from the phone test: a USSD service code, a link to the company's own domain (Wikidata P856, tracking parameters removed) and prize language. Expected: patterns may show, but no red facts. Phase 3 must not call it a scam.",
-      "text": "Bet9ja: Your weekend bonus is here! Win up to ₦5,000,000 on today's matches. Dial *20232*2# to play or visit http://mybet9ja.com to claim. T&Cs apply. 18+",
+      "about": "Modelled on a real promo SMS from the phone test: a link to the company's own domain (Wikidata P856, tracking parameters removed) and prize language. Its USSD code was removed (it belonged to a different company). Expected: patterns may show, but no red facts, and the verdict is No scam signs found.",
+      "text": "Bet9ja: Your weekend bonus is here! Win up to ₦5,000,000 on today's matches. Visit http://mybet9ja.com to claim. T&Cs apply. 18+",
       "expect": {
         "language": "en",
         "senderName": "Bet9ja",
@@ -213,14 +228,12 @@
         "linkHosts": [
           "mybet9ja.com"
         ],
-        "ussd": [
-          "*20232*2#"
-        ],
         "actions": [
-          "dial_code"
+          "click_link"
         ],
         "patternsAtMost": 3,
-        "noRedFacts": true
+        "noRedFacts": true,
+        "verdict": "no_scam_signs"
       }
     },
     {
@@ -235,7 +248,8 @@
         "linkHosts": [],
         "actions": [],
         "patternsAtMost": 0,
-        "noRedFacts": true
+        "noRedFacts": true,
+        "verdict": "no_scam_signs"
       }
     },
     {
@@ -251,7 +265,8 @@
           "reply"
         ],
         "patternsAtMost": 0,
-        "noRedFacts": true
+        "noRedFacts": true,
+        "verdict": "no_scam_signs"
       }
     }
   ],

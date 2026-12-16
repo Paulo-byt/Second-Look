@@ -5,7 +5,7 @@ import type { ToolMeta, ToolResult } from "./types";
 
 /**
  * When was the domain registered? RDAP (no key), found through the IANA bootstrap file.
- * Under 30 days = red, under 180 = amber. "Doesn't exist" (red) only if the registry says
+ * Under 30 days = red, under 180 = amber, older = neutral (never green). "Doesn't exist" (red) only if the registry says
  * not found AND DNS has no records. TLDs without RDAP (e.g. .ng) = unknown, never red.
  */
 export const meta: ToolMeta = {
@@ -97,7 +97,7 @@ export async function run(input: { host: string }, deps: ToolDeps): Promise<Tool
   try {
     server = await rdapServerFor(d.tld, deps);
   } catch {
-    return [row(meta, { status: "unknown", finding: "Couldn't check domain age right now.", evidence: domain })];
+    return [row(meta, { status: "unknown", finding: "Couldn't check domain age right now.", evidence: domain, unavailable: true })];
   }
   if (!server) {
     return [
@@ -120,7 +120,7 @@ export async function run(input: { host: string }, deps: ToolDeps): Promise<Tool
     });
   } catch (err) {
     const e = classifyNetError(err);
-    return [row(meta, { status: "unknown", finding: `Couldn't check domain age right now${e.kind === "timeout" ? " (the registry was slow)" : ""}.`, evidence: domain, source })];
+    return [row(meta, { status: "unknown", finding: `Couldn't check domain age right now${e.kind === "timeout" ? " (the registry was slow)" : ""}.`, evidence: domain, source, unavailable: true })];
   }
 
   if (res.status === 404) {
@@ -144,11 +144,12 @@ export async function run(input: { host: string }, deps: ToolDeps): Promise<Tool
             : `The registry has no record of ${domain}, and DNS didn't answer, so we can't tell if it exists.`,
         evidence: domain,
         source,
+        ...(records === true ? {} : { unavailable: true }),
       }),
     ];
   }
   if (res.status !== 200 || !res.json) {
-    return [row(meta, { status: "unknown", finding: "Couldn't check domain age right now.", evidence: domain, source })];
+    return [row(meta, { status: "unknown", finding: "Couldn't check domain age right now.", evidence: domain, source, unavailable: true })];
   }
 
   const reg = res.json.events?.find((e) => /^registration$/i.test(e.eventAction ?? ""))?.eventDate;
@@ -159,7 +160,9 @@ export async function run(input: { host: string }, deps: ToolDeps): Promise<Tool
   const days = Math.max(0, Math.floor((deps.now().getTime() - when.getTime()) / 86_400_000));
   const date = when.toISOString().slice(0, 10);
   const registrar = registrarOf(res.json);
-  const status = days < 30 ? "red" : days < 180 ? "amber" : "green";
+  // Old isn't reassuring on its own (phishing sites are often old domains reused or hacked), so
+  // over 180 days is neutral. Green is kept for an official-website match only.
+  const status = days < 30 ? "red" : days < 180 ? "amber" : "unknown";
   const note = status === "red" ? " Scam sites are often days old." : status === "amber" ? " That's quite new." : "";
   return [
     row(meta, {

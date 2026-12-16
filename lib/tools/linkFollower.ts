@@ -139,15 +139,15 @@ function chainEvidence(hops: Hop[], finalUrl: string): string {
   return urls.join(" → ");
 }
 
-const ERROR_FINDING: Record<NetError["kind"], (host: string) => { status: "amber" | "unknown"; finding: string }> = {
+const ERROR_FINDING: Record<NetError["kind"], (host: string) => { status: "amber" | "unknown"; finding: string; unavailable?: boolean }> = {
   dns: (h) => ({ status: "unknown", finding: `${h} doesn't resolve right now, so nothing loads there. The site may have been taken down.` }),
   blocked: (h) => ({ status: "amber", finding: `This link points to a private or local network address (${h}), not a public website. We didn't follow it.` }),
   bad_url: () => ({ status: "unknown", finding: "This isn't a web link we can follow." }),
-  timeout: (h) => ({ status: "unknown", finding: `Couldn't reach ${h} in time, so we couldn't see where the link goes.` }),
-  refused: (h) => ({ status: "unknown", finding: `${h} refused the connection, so we couldn't see where the link goes.` }),
+  timeout: (h) => ({ status: "unknown", finding: `Couldn't reach ${h} right now, so we couldn't see where the link goes.`, unavailable: true }),
+  refused: (h) => ({ status: "unknown", finding: `${h} refused the connection, so we couldn't see where the link goes.`, unavailable: true }),
   tls: (h) => ({ status: "amber", finding: `${h} has an invalid security certificate. Browsers warn about sites like this.` }),
-  too_large: (h) => ({ status: "unknown", finding: `Couldn't read ${h}'s answer.` }),
-  network: (h) => ({ status: "unknown", finding: `Couldn't reach ${h} right now.` }),
+  too_large: (h) => ({ status: "unknown", finding: `Couldn't read ${h}'s answer.`, unavailable: true }),
+  network: (h) => ({ status: "unknown", finding: `Couldn't reach ${h} right now.`, unavailable: true }),
 };
 
 /** Turns a follow result into evidence rows. */
@@ -159,9 +159,9 @@ export function describe(url: string, f: { hops: Hop[]; finalUrl: string; outcom
   const leftSite = siteOf(url) !== siteOf(f.finalUrl);
 
   if (f.outcome.kind === "error") {
-    const { status, finding } = ERROR_FINDING[f.outcome.error.kind](endHost);
+    const { status, finding, unavailable } = ERROR_FINDING[f.outcome.error.kind](endHost);
     const prefix = redirects > 0 ? `This link redirects ${plural(redirects, "time")} to ${endHost}. ` : "";
-    rows.push(row(meta, { status, finding: prefix + finding, evidence: chainEvidence(f.hops, f.finalUrl) }));
+    rows.push(row(meta, { status, finding: prefix + finding, evidence: chainEvidence(f.hops, f.finalUrl), unavailable }));
   } else if (f.outcome.kind === "loop") {
     rows.push(row(meta, { status: "amber", finding: `This link redirects in a loop and never reaches a page.`, evidence: chainEvidence(f.hops, f.finalUrl) }));
   } else if (f.outcome.kind === "too_many") {

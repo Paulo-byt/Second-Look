@@ -24,13 +24,14 @@ export const metadata: Metadata = { title: "Design system" };
 
 const ev = SPECIMEN.evidence;
 const marks = SPECIMEN.highlights.map((h) => ({ quote: h.quote, tone: h.status, label: h.reason }));
-const patternGreen: ToolResult = {
-  name: "Warning patterns",
-  kind: "pattern",
+/** Green means one thing: the link matches the brand's official website (a different message). */
+const officialMatch: ToolResult = {
+  name: "Official website",
+  kind: "fact",
   status: "green",
-  finding: "No pressure, payment or secrecy wording found.",
-  evidence: "",
-  source: "Second Look warning patterns",
+  finding: "This link goes to dhl.com, DHL's official website.",
+  evidence: "dhl.com · official: dhl.com, dhl.de, dhl.co.uk, dhl.fr",
+  source: "Curated list (data/official-sites.json)",
 };
 
 function Section({ id, title, note, children }: { id: string; title: string; note?: string; children: ReactNode }) {
@@ -231,7 +232,7 @@ export default function StyleguidePage() {
 
         <Section id="sg-evidence" title="Evidence rows" note="Kind is always labelled: VERIFIED FACT (checked against an outside source) or WARNING PATTERN (from the wording).">
           <ul className="space-y-3">
-            {[...ev, patternGreen].map((e) => (
+            {[...ev, officialMatch].map((e) => (
               <li key={e.name}>
                 <EvidenceRow result={e} />
               </li>
@@ -239,16 +240,35 @@ export default function StyleguidePage() {
           </ul>
         </Section>
 
-        <Section id="sg-verdict" title="Verdict banners" note="Never “safe”. The green verdict always says it isn't a guarantee.">
+        <Section
+          id="sg-verdict"
+          title="Verdict banners"
+          note="The label always comes from code. Never “safe”. Green is kept for official-site matches, so “No scam signs found” stays neutral and says it isn't a guarantee."
+        >
           <div className="space-y-4">
-            <VerdictBanner verdict="likely_scam" summary={SPECIMEN.summary} evidence={ev} />
+            <VerdictBanner verdict="likely_scam" headline={SPECIMEN.headline} whatToDo={SPECIMEN.whatToDo} />
             <VerdictBanner
               verdict="suspicious"
-              summary="Some things don't add up. The sender's number isn't one the company lists, but we couldn't confirm more."
+              headline="Some things in this message don't add up. Be careful."
+              whatToDo={["Call them on the number you already have for them before sending anything.", "Don't pay or send money because of this message."]}
             />
             <VerdictBanner
-              verdict="no_red_flags"
-              summary="The link goes to the company's official website, and we found no warning signs in the wording."
+              verdict="cant_confirm"
+              headline="A message like this can't prove that money arrived. Fake alerts look exactly like real ones."
+              whatToDo={["Check your balance in your bank's app. Don't release goods or money until the money shows there."]}
+            />
+            <VerdictBanner
+              verdict="checks_incomplete"
+              headline={null}
+              incomplete={["Google Safe Browsing"]}
+              quick
+              whatToDo={["Try again in a minute so every check can run."]}
+            />
+            <VerdictBanner
+              verdict="no_scam_signs"
+              headline="We found no scam signs in what we checked."
+              whatToDo={["If anything still feels off, contact the sender using a number or website you already trust."]}
+              caution="This looks like a promotion. Only use the company's official app or website, and never pay a fee to claim a prize."
             />
           </div>
         </Section>

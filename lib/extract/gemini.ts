@@ -102,30 +102,44 @@ export interface AttemptFailure {
   detail?: string;
 }
 
-export type AiOutcome =
-  | { ok: true; data: AiExtraction; model: string; attempts: number; failures: AttemptFailure[] }
+export type ChainOutcome<T> =
+  | { ok: true; data: T; model: string; attempts: number; failures: AttemptFailure[] }
   | { ok: false; failure: AiFailure | "not_configured"; attempts: number; failures: AttemptFailure[] };
+
+export type AiOutcome = ChainOutcome<AiExtraction>;
 
 const quietLogs = () => !!process.env.VITEST && !process.env.SECOND_LOOK_LIVE;
 
+/** Settings for one run of the model chain. */
+export interface ChainSettings {
+  models: AiDeps["models"];
+  budgetMs?: number;
+  mainAttemptMs?: number;
+  retryDelayMs?: number;
+  sleep?: (ms: number) => Promise<void>;
+  /** For dev logs only, e.g. "extract", "plan", "explain". */
+  label?: string;
+}
+
 /**
- * The model chain:
+ * The model chain, shared by every Gemini call (extraction, agent planning, explanation):
  * - 503 on the main model: one retry on the main after ~800 ms, then the next model;
  * - 429 (rate limit): straight to the next model, no retry;
  * - timeout, other 5xx or malformed output: the next model;
  * - anything else (e.g. 400): stop, the next model would fail the same way.
- * The whole chain is capped at ~12 s; after that, the caller returns the regex-only "busy" state.
+ * The whole chain is capped (default ~12 s). Every attempt is counted (lib/usage.ts).
  */
-export async function runAiExtraction(
-  input: { text?: string; image?: { data: string; mimeType: string } },
-  deps: AiDeps,
-): Promise<AiOutcome> {
-  if (!deps.generate || !deps.models.main) return { ok: false, failure: "not_configured", attempts: 0, failures: [] };
-  const chain = [...new Set([deps.models.main, deps.models.fallback, deps.models.fallback2].filter((m): m is string => !!m))];
-  const deadline = Date.now() + (deps.budgetMs ?? CHAIN_BUDGET_MS);
-  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+export async function runModelChain<T>(
+  settings: ChainSettings,
+  attempt: (model: string, timeoutMs: number) => Promise<T>,
+): Promise<ChainOutcome<T>> {
+  if (!settings.models.main) return { ok: false, failure: "not_configured", attempts: 0, failures: [] };
+  const chain = [...new Set([settings.models.main, settings.models.fallback, settings.models.fallback2].filter((m): m is string => !!m))];
+  const deadline = Date.now() + (settings.budgetMs ?? CHAIN_BUDGET_MS);
+  const sleep = settings.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const retryDelay = settings.retryDelayMs ?? 800;
+  const tag = settings.label ? `${settings.label} ` : "";
 
-  const schema = aiResponseJsonSchema();
   let failure: AiFailure = "other";
   let attempts = 0;
   let retriedMain = false;
@@ -140,31 +154,95 @@ export async function runAiExtraction(
     attempts++;
     recordGeminiRequest(model);
     try {
-      const raw = await deps.generate({
-        model,
-        systemInstruction: SYSTEM_INSTRUCTION,
-        input: buildInput({ ...input, nonce: (deps.nonce ?? makeNonce)() }),
-        schema,
-        timeoutMs: i === 0 ? Math.min(left, deps.mainAttemptMs ?? 8000) : left,
-      });
-      const data = parseAiOutput(raw);
-      if (process.env.NODE_ENV === "development") console.info(`[gemini] answered by ${model}`);
+      const data = await attempt(model, i === 0 ? Math.min(left, settings.mainAttemptMs ?? 8000) : left);
+      if (process.env.NODE_ENV === "development") console.info(`[gemini] ${tag}answered by ${model}`);
       return { ok: true, data, model, attempts, failures };
     } catch (err) {
       failure = classifyError(err);
       const status = typeof (err as { status?: unknown })?.status === "number" ? (err as { status: number }).status : undefined;
       failures.push({ model, kind: failure, status, detail: String((err as Error)?.message ?? err).slice(0, 160) });
-      if (!quietLogs()) console.warn(`[gemini] ${model} failed: ${failure}${status ? ` (${status})` : ""}`);
+      if (!quietLogs()) console.warn(`[gemini] ${tag}${model} failed: ${failure}${status ? ` (${status})` : ""}`);
       if (!RETRYABLE.has(failure)) break;
       // Main model "high demand" 503s are often momentary: one quick retry before moving on.
-      if (i === 0 && status === 503 && !retriedMain && deadline - Date.now() > (deps.retryDelayMs ?? 800) + MIN_ATTEMPT_MS) {
+      if (i === 0 && status === 503 && !retriedMain && deadline - Date.now() > retryDelay + MIN_ATTEMPT_MS) {
         retriedMain = true;
-        await sleep(deps.retryDelayMs ?? 800);
+        await sleep(retryDelay);
         i--; // same model again
       }
     }
   }
   return { ok: false, failure, attempts, failures };
+}
+
+/** The extraction call, run through the model chain. */
+export async function runAiExtraction(
+  input: { text?: string; image?: { data: string; mimeType: string } },
+  deps: AiDeps,
+): Promise<AiOutcome> {
+  const generate = deps.generate;
+  if (!generate || !deps.models.main) return { ok: false, failure: "not_configured", attempts: 0, failures: [] };
+  const schema = aiResponseJsonSchema();
+  return runModelChain({ ...deps, label: "extract" }, async (model, timeoutMs) => {
+    const raw = await generate({
+      model,
+      systemInstruction: SYSTEM_INSTRUCTION,
+      input: buildInput({ ...input, nonce: (deps.nonce ?? makeNonce)() }),
+      schema,
+      timeoutMs,
+    });
+    return parseAiOutput(raw);
+  });
+}
+
+// ---------------------------------------------------------------- function calling (agent)
+
+/** A function the agent may call. `parameters` is a JSON Schema object. */
+export interface FunctionDecl {
+  name: string;
+  description: string;
+  parameters: Record<string, unknown>;
+}
+
+export interface FunctionCall {
+  name: string;
+  arguments: Record<string, unknown>;
+}
+
+/** One function-calling turn. Returns the calls the model asked for (possibly none). */
+export type CallToolsFn = (args: {
+  model: string;
+  systemInstruction: string;
+  input: InputPart[];
+  tools: FunctionDecl[];
+  timeoutMs: number;
+}) => Promise<FunctionCall[]>;
+
+/** Real function-calling call via the Interactions API. Stateless (`store: false`): no conversation kept. */
+export function geminiCallTools(apiKey: string): CallToolsFn {
+  const ai = new GoogleGenAI({ apiKey });
+  return async ({ model, systemInstruction, input, tools, timeoutMs }) => {
+    const interaction = await ai.interactions.create(
+      {
+        model,
+        system_instruction: systemInstruction,
+        input,
+        tools: tools.map((t) => ({ type: "function" as const, name: t.name, description: t.description, parameters: t.parameters })),
+        generation_config: /^gemini-2\./.test(model)
+          ? { max_output_tokens: 2048, tool_choice: "auto" }
+          : { thinking_level: "low", max_output_tokens: 2048, tool_choice: "auto" },
+        store: false,
+      },
+      { timeout_ms: timeoutMs, retries: { strategy: "none" }, signal: AbortSignal.timeout(timeoutMs + 1000) },
+    );
+    const calls: FunctionCall[] = [];
+    for (const step of interaction.steps ?? []) {
+      if (step.type === "function_call") calls.push({ name: step.name, arguments: (step.arguments ?? {}) as Record<string, unknown> });
+    }
+    if (!calls.length && interaction.status && interaction.status !== "completed") {
+      throw new AiCallError("bad_output", `no tool calls (status ${interaction.status})`);
+    }
+    return calls;
+  };
 }
 
 /** Deps from the environment. Keys are read server-side only (rule e). */
