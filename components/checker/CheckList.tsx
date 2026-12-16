@@ -1,8 +1,10 @@
 import { ChevronDown } from "lucide-react";
+import { checkState } from "@/lib/check/choreo";
 import { CHECK_TOOL_LABEL, type CheckStats, type EvidenceItem, type TraceEntry } from "@/lib/check/types";
+import type { Stage } from "@/lib/check/view";
 import { brand } from "@/lib/brand";
 import { cx } from "@/lib/cx";
-import { Skeleton, StatusDot, Tag } from "@/components/ui";
+import { Skeleton, StatusIcon, Tag } from "@/components/ui";
 
 const SEVERITY = { red: 0, amber: 1, green: 2, unknown: 3 } as const;
 
@@ -13,27 +15,33 @@ function strongest(entry: TraceEntry, byId: Map<string, EvidenceItem>): Evidence
 
 const seconds = (ms: number) => `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)} s`;
 
+const STATE_TEXT = { pending: "Waiting", running: "Checking", done: "Done" } as const;
+
 /**
  * The agent's checklist: each check with why it ran ("Agent chose: ..." or "Always checked"),
- * resolving one by one as results land. Pending checks shimmer; no spinners.
+ * ticking through as the stream arrives: pending (hollow) -> running (subtle shimmer) -> its
+ * result icon. Pass `stage` while streaming; without it, checks in `doneIds` are done and the
+ * rest pending. No spinners.
  */
 export function CheckList({
   entries,
   doneIds,
   evidence,
   compact,
+  stage,
 }: {
   entries: TraceEntry[];
   doneIds: readonly string[];
   evidence: readonly EvidenceItem[];
   compact?: boolean;
+  stage?: Stage;
 }) {
   const byId = new Map(evidence.map((e) => [e.id, e]));
-  const done = new Set(doneIds);
   return (
     <ol className={cx(compact ? "divide-y divide-hairline" : "space-y-2.5")}>
       {entries.map((entry, i) => {
-        const finished = done.has(entry.id);
+        const state = checkState(entry, { stage: stage ?? "reading", doneIds: [...doneIds], complete: false });
+        const finished = state === "done";
         const top = finished ? strongest(entry, byId) : null;
         return (
           <li
@@ -44,16 +52,21 @@ export function CheckList({
             )}
             style={compact ? undefined : { animationDelay: `${i * 80}ms` }}
           >
-            {finished ? (
-              <StatusDot status={top?.status ?? "unknown"} className="mt-[7px]" />
-            ) : (
-              <span aria-hidden className="shimmer mt-[5px] size-3 shrink-0 rounded-full" />
-            )}
+            <span className="mt-[3px] flex size-4.5 shrink-0 items-center justify-center" data-state={state}>
+              {state === "done" ? (
+                <StatusIcon status={top?.status ?? "unknown"} unavailable={entry.unavailable} className="animate-tick" />
+              ) : state === "running" ? (
+                <span aria-hidden className="shimmer size-3 rounded-full border border-border-strong" />
+              ) : (
+                <span aria-hidden className="size-3 rounded-full border-[1.5px] border-border-strong" />
+              )}
+            </span>
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-3">
                 <p className="font-medium text-text">{CHECK_TOOL_LABEL[entry.tool]}</p>
                 <p className="shrink-0 font-mono text-[0.75rem] tabular-nums text-subtle">
-                  {finished ? (entry.ms !== undefined ? seconds(entry.ms) : "Done") : <span className="sr-only">Checking</span>}
+                  {finished ? (entry.ms !== undefined ? seconds(entry.ms) : "Done") : state === "running" ? "Checking" : "Waiting"}
+                  {finished && <span className="sr-only"> ({STATE_TEXT[state]})</span>}
                 </p>
               </div>
               <p className="mt-1 font-mono text-detail text-muted wrap-anywhere">{entry.target}</p>
@@ -68,9 +81,11 @@ export function CheckList({
                 )}
               </div>
               {finished ? (
-                top && <p className="mt-2 text-[0.9375rem] leading-snug text-text-2">{top.finding}</p>
-              ) : (
+                top && <p className="mt-2 animate-rise text-[0.9375rem] leading-snug text-text-2">{top.finding}</p>
+              ) : state === "running" ? (
                 <Skeleton className="mt-3 h-3.5 w-3/5 rounded-full" />
+              ) : (
+                <span aria-hidden className="mt-3 block h-3.5 w-3/5 rounded-full bg-surface-2" />
               )}
               {finished && entry.unavailable && <p className="mt-1 font-mono text-[0.75rem] text-subtle">Couldn&apos;t run fully</p>}
             </div>

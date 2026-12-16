@@ -1,5 +1,5 @@
 /**
- * npm run cache:examples: runs the built-in example chips ONLY (our own text) through the full
+ * npm run cache:examples: runs the built-in examples ONLY (chips + scam guide, our own text) through the full
  * live check and stores the results (data/examples-cache.json, defanged), so chips replay a
  * real, dated result. npm run eval:agent refreshes the same file, so you rarely need both.
  * Re-run after changing a prompt or schema (PROMPT_VERSION / AGENT_PROMPT_VERSION).

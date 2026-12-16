@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import type { Claims } from "@/lib/extract/types";
 import { cx } from "@/lib/cx";
 import { displayRawLink } from "@/lib/net/url";
@@ -33,13 +33,14 @@ function Mono({ children, className }: { children: ReactNode; className?: string
 
 /** "What this message claims": everything read from the message, before any checks. */
 export function ClaimsPanel({ claims, aiOk, className, style }: { claims: Claims; aiOk: boolean; className?: string; style?: React.CSSProperties }) {
+  const headingId = useId();
   const sender = claims.claimedSender;
   const country = countryName(sender.countryHint);
   const language = languageName(claims.language);
 
   return (
-    <Card as="section" aria-labelledby="claims-heading" className={cx("p-5 sm:p-7", className)} style={style}>
-      <h2 id="claims-heading" className="text-[1.375rem] font-semibold tracking-heading">
+    <Card as="section" aria-labelledby={headingId} className={cx("p-5 sm:p-7", className)} style={style}>
+      <h2 id={headingId} className="text-[1.375rem] font-semibold tracking-heading">
         What this message claims
       </h2>
       <p className="mt-2 text-base text-muted">Read from the message. The evidence below checks it.</p>

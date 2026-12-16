@@ -16,3 +16,11 @@ export function botUsername(): string | null {
   const u = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME?.trim().replace(/^@/, "");
   return u && /^[A-Za-z0-9_]{5,32}$/.test(u) ? u : null;
 }
+
+/** The production site, as printed on share cards (never localhost). */
+export const PUBLIC_SITE_URL = "https://getsecond-look.vercel.app";
+/** Where the code lives (MIT licence). */
+export const REPO_URL = "https://github.com/Paulo-byt/Second-Look";
+
+/** Dispatched on window by the nav's "Check a message": the checker scrolls into view and takes focus. */
+export const FOCUS_CHECKER_EVENT = "second-look:focus-checker";

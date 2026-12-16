@@ -1,6 +1,6 @@
 import type { EvidenceItem, Explanation, ExplanationBullet, Verdict } from "@/lib/check/types";
 import { stepText } from "@/lib/check/view";
-import { headlineText, templateLang } from "@/lib/verdict";
+import { headlineText, templateLang, type ScamType } from "@/lib/verdict";
 import type { AiExplanation } from "./prompt";
 import { contradictsVerdict, isUnsafeText } from "./safety";
 
@@ -76,12 +76,12 @@ export function validateExplanation(
  * which are plain English (rule h: evidence lines stay English). Used when the AI is busy,
  * fails, or writes something we can't show.
  */
-export function templateExplanation(verdict: Verdict, evidence: EvidenceItem[], language: string): Explanation {
+export function templateExplanation(verdict: Verdict, evidence: EvidenceItem[], language: string, type: ScamType | null = null): Explanation {
   const lang = templateLang(language);
   const strong = evidence.filter((e) => e.status === "red" || e.status === "amber" || e.status === "green");
   const picked = (strong.length ? strong : evidence.filter((e) => e.unavailable)).slice(0, 3);
   return {
-    headline: headlineText(verdict, lang),
+    headline: headlineText(verdict, lang, type),
     bullets: picked.map((e) => ({ text: e.finding, evidenceRefs: [e.id] })),
     source: "template",
     // Bullets are evidence findings (English); the headline follows the template language.

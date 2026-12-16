@@ -299,7 +299,8 @@ describe("agent loop: failure paths", () => {
     const { result, diagnostics } = await t.run();
     expect(result.explanation.source).toBe("template");
     expect(diagnostics.explanation).toBe("busy");
-    expect(result.explanation.headline).toBe("This message shows clear signs of a scam.");
+    // The template names the scam type (a parcel fee message), never a generic line.
+    expect(result.explanation.headline).toBe("This looks like a fake delivery notice made to get a fee or your card details.");
     expect(result.explanation.bullets.every((b) => result.evidence.some((e) => e.id === b.evidenceRefs[0]))).toBe(true);
   });
 });

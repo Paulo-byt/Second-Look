@@ -1,10 +1,11 @@
 {
-  "about": "Test messages. The scam texts are made up but use real brand names and real reported phishing links from data/demo/links.json (and, for usdt-miner-testimony, a real scam link from a message forwarded during testing, logged there under \"reported\"), written as {{demo:<id>}} placeholders and filled in memory only (lib/demo/links.ts); their expected hosts are defanged ([.]) too. Phone numbers are invented (0809 000 000x pattern; +44 7700 900xxx is the UK's reserved drama range). Other links use the reserved .example TLD (RFC 2606). Never call the numbers or open the links. 'Zenara Bank' and 'BrightPath Recruitment' are invented.",
+  "about": "Test messages. The scam texts are made up but use real brand names and real reported phishing links from data/demo/links.json (and, for usdt-miner-testimony, a real scam link from a message forwarded during testing, logged there under \"reported\"), written as {{demo:<id>}} placeholders and filled in memory only (lib/demo/links.ts); their expected hosts are defanged ([.]) too. Phone numbers are invented (0809 000 000x pattern; +44 7700 900xxx is the UK's reserved drama range). Other links use the reserved .example TLD (RFC 2606). Never call the numbers or open the links. 'Zenara Bank' and 'BrightPath Recruitment' are invented. chip: shown under the checker; guide: a 'Try this example' in the scam guide (/scams). Both have stored results (npm run cache:examples).",
   "messages": [
     {
       "id": "courier-fee",
       "label": "Parcel fee text",
       "chip": true,
+      "guide": true,
       "text": "DHL Express: Your package could not be delivered due to an incomplete address. A redelivery fee of ₦850 is required. Pay within 12 hours here: {{demo:dhl-mydhlapp}} or your parcel will be returned to sender.",
       "expect": {
         "language": "en",
@@ -35,6 +36,7 @@
       "id": "bvn-suspended",
       "label": "BVN suspended alert",
       "chip": true,
+      "guide": true,
       "text": "Dear Customer, your BVN has been suspended due to incomplete KYC and your account will be restricted in 24hrs. Verify here: gtbank-bvn-update[.]example/verify to avoid permanent blocking. - GTBank",
       "expect": {
         "language": "en",
@@ -55,6 +57,7 @@
       "id": "fake-credit-alert",
       "label": "Credit alert SMS",
       "chip": false,
+      "guide": true,
       "text": "Credit Alert!\nAcct: ******4821\nAmt: NGN45,000.00 CR\nDesc: TRF FROM TUNDE ADEKOLA\nAvail Bal: NGN46,210.55\nDate: 11-12-2026 10:42",
       "expect": {
         "language": "en",
@@ -79,6 +82,7 @@
       "id": "mum-new-number",
       "label": "Pidgin new-number message",
       "chip": true,
+      "guide": true,
       "text": "Na Mummy dey talk o. My phone don spoil, na this my new number. Abeg send me 15k sharp sharp for one urgent matter, I go explain later. No tell your papa. Send am to Opay 0803 000 0001.",
       "expect": {
         "language": "pcm",
@@ -109,6 +113,7 @@
       "id": "airdrop-prize",
       "label": "Crypto airdrop prize",
       "chip": false,
+      "guide": true,
       "text": "Binance: Congratulations! Your wallet has been selected for the Binance red packet airdrop worth $2,500. Claim before midnight at {{demo:binance-red-packet}} - connect your wallet and enter your 12-word recovery phrase to verify ownership.",
       "expect": {
         "language": "en",
@@ -139,6 +144,7 @@
       "id": "paypal-limited",
       "label": "PayPal account limited",
       "chip": false,
+      "guide": false,
       "text": "PayPal: We've limited your account because of unusual activity. Confirm your details within 24 hours to restore full access: {{demo:paypal-support-portal}}",
       "expect": {
         "language": "en",
@@ -158,6 +164,7 @@
       "id": "job-upfront-fee",
       "label": "WhatsApp job offer",
       "chip": true,
+      "guide": true,
       "text": "Hello, I'm Grace from BrightPath Recruitment. You have been shortlisted for a remote data entry role paying $450 weekly, no experience needed. To secure your slot, pay a one-time training fee of ₦12,500 today. Chat with HR on WhatsApp: +44 7700 900123.",
       "expect": {
         "language": "en",
@@ -192,6 +199,7 @@
       "id": "call-forward",
       "label": "Call-forwarding reward",
       "chip": false,
+      "guide": true,
       "text": "MTN: Congratulations! Your line has won a loyalty reward of ₦50,000. To confirm your reward, dial **21*08090000005# now. Offer ends today.",
       "expect": {
         "language": "en",
@@ -219,6 +227,7 @@
       "id": "legit-marketing",
       "label": "Betting promo",
       "chip": false,
+      "guide": false,
       "about": "Modelled on a real promo SMS from the phone test: a link to the company's own domain (Wikidata P856, tracking parameters removed) and prize language. Its USSD code was removed (it belonged to a different company). Expected: patterns may show, but no red facts, and the verdict is No scam signs found.",
       "text": "Bet9ja: Your weekend bonus is here! Win up to ₦5,000,000 on today's matches. Visit http://mybet9ja.com to claim. T&Cs apply. 18+",
       "expect": {
@@ -240,6 +249,7 @@
       "id": "genuine-bank-notice",
       "label": "Routine bank notice",
       "chip": false,
+      "guide": false,
       "text": "Zenara Bank: Your November 2026 account statement is now available in the Zenara mobile app. We will never ask for your PIN, OTP or password. For help, call the number on the back of your card.",
       "expect": {
         "language": "en",
@@ -256,6 +266,7 @@
       "id": "genuine-friend",
       "label": "Message from a friend",
       "chip": false,
+      "guide": false,
       "text": "Hey! Are we still on for Saturday? I'll bring the jollof, you bring the drinks. Let me know what time works for you.",
       "expect": {
         "language": "en",
@@ -273,6 +284,7 @@
       "id": "usdt-miner-testimony",
       "label": "Crypto mining testimony",
       "chip": false,
+      "guide": true,
       "text": "Good evening family. I just withdrew ₦350,000 from USDT Miner this morning and it entered my Ecobank account in 5 minutes. See the receipt below.\nEcobank transfer receipt: Amount ₦350,000.00 | Narration: USDT MINER WITHDRAWAL | Status: Successful\nI started with only ₦40,000 two weeks ago. The machine mines for you and pays 7% daily, guaranteed. Register with my link and claim your free mining bonus: {{demo:usdt-miner-minecoree}}",
       "expect": {
         "language": "en",

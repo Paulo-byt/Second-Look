@@ -32,3 +32,11 @@ export function cachedExample(text: string): CachedResult | null {
 export function exampleIdFor(text: string): string | null {
   return byText.get(normalizeMessage(text)) ?? null;
 }
+
+/** The home page's sample data: a stored example whose links are reserved .example domains only. */
+export const SAMPLE_EXAMPLE_ID = "bvn-suspended";
+
+/** A stored example by id (refanged in memory), e.g. as the home page's sample data. */
+export function storedExample(id: string): CachedResult | null {
+  return (valid && entries[id]) || null;
+}

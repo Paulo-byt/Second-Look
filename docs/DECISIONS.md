@@ -2,6 +2,62 @@
 
 Newest first. Each entry: what, why, and what would change it.
 
+## 2026-12-16: Phase 4.5, premium product pass
+
+### The signature moment is derived from the stream, never timed
+
+"The second look" (scan line, phrases lighting up, the checklist ticking, the verdict stamp) is
+computed from the events already applied to the view (`lib/check/choreo.ts`), so it can only show
+progress that really happened; CSS animates each change once. A phrase lights when a row whose
+quotes overlap it arrives (the server's own linking rule); phrases no row is about light with the
+verdict. The evidence list keeps one slot from its first row to the final sorted list, so rows
+don't re-animate when the result lands. Stored examples replay the same events compressed to
+~3 s on the server (`replaySchedule()`): the reading pause fits one 1.2 s scan sweep.
+Reduced motion: the sweep is hidden, stamp/rise/tick become a 200 ms fade, the pulse is off.
+
+### Eight stored examples
+
+The scam guide needs a runnable example per scam, so four more test messages are stored
+(`guide: true`), eight in all. Same rules as the chips: our own text, replayed, never counted
+against the per-person limit. Regenerating them cost ~35 Gemini requests.
+
+### Headlines name the scam type (agent-v4)
+
+"Shows warning signs" told people nothing they couldn't see in the verdict label. `scamType()`
+infers the kind of scam from the claims (and a red call-forwarding code), and for Likely scam /
+Suspicious the headline names it ("This looks like a fake payout used to get you to deposit."),
+in English and Pidgin, through the same wording checks. The explainer gets that headline to keep
+the meaning of; the template uses it when the AI is unavailable. It never changes the verdict and is
+never used for "No scam signs found".
+
+### Share image from labels only
+
+"Warn someone" draws a 1080×1350 image in the browser. Its content (`shareCardContent()`) is
+chosen from fixed wording by the result's labels plus the link's domain, defanged; evidence
+findings are never used because they can carry message values (domains, numbers). A test checks
+every line of every stored example is fixed text, the domain or the site. Web Share on touch
+devices; download + copy link elsewhere. Would change: a server-side image (we'd rather nothing
+about a message left the browser).
+
+### QR code without a client dependency
+
+The Telegram section's QR code is drawn on the server from `uqr` (79 KB, no dependencies, MIT) as
+one SVG path: no JavaScript reaches the browser. Light tile with dark modules so every phone camera
+reads it.
+
+### Page fade only after the first load
+
+A first version faded every page in from opacity 0. In a background tab (and in Lighthouse) CSS
+animations don't run, so nothing painted. The fade now applies only to client-side navigations.
+
+### Measurements (production build, local)
+
+Lighthouse desktop, home: Performance 98–100, Accessibility 100 after fixing two contrast hits
+(the trust strip's label used `faint`; the decorative footer wordmark is now CSS content), Best
+practices 100, SEO 100 (Lighthouse CLS 0–0.003; 0 on every page at 375 and 1440 in Chrome). No console
+errors on any page. The "100/100 on
+PageSpeed, mobile" line was not added: mobile wasn't re-verified at that level.
+
 ## 2026-12-16: Phase 4 fixes (from real Telegram testing)
 
 ### Labels: CHECKED for neutral rows

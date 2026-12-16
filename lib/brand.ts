@@ -6,6 +6,8 @@ export const brand = {
   tagline: "Don't guess. Take a second look.",
   /** The phrase of the tagline set in the italic serif accent. Must be a suffix of `tagline`. */
   taglineAccent: "second look.",
+  /** The hero's subhead: two lines at most. */
+  subhead: "Paste a suspicious message or screenshot. An AI agent checks it against real sources and shows the evidence.",
   description:
     "Paste a suspicious text, email or DM, or upload a screenshot. An AI agent checks what it claims against real sources and shows you the evidence.",
 } as const;

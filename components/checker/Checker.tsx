@@ -2,12 +2,13 @@
 
 import { ArrowRight, CircleAlert, ImagePlus, RotateCcw, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ClipboardEvent, type FormEvent, type ReactNode } from "react";
-import { EXAMPLES } from "@/lib/check/examples";
+import { CHIP_EXAMPLES, exampleFromSearch } from "@/lib/check/examples";
 import { MAX_ORIGINAL_IMAGE_BYTES, MAX_TEXT_CHARS } from "@/lib/check/limits";
 import type { CheckError, CheckEvent } from "@/lib/check/types";
 import { applyEvent, EMPTY_VIEW, parseLines, type CheckView } from "@/lib/check/view";
 import { ImagePrepError, prepareScreenshot } from "@/lib/image/downscale";
 import { brand } from "@/lib/brand";
+import { FOCUS_CHECKER_EVENT } from "@/lib/site";
 import { Button, Card, Chip, Eyebrow } from "@/components/ui";
 import dynamic from "next/dynamic";
 
@@ -39,6 +40,8 @@ export function Checker() {
   const [preparing, setPreparing] = useState(false);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [state, setState] = useState<State>({ phase: "idle" });
+  /** What the running check was given: the stage while the message is read. */
+  const [submitted, setSubmitted] = useState<{ text: string; image: boolean } | undefined>(undefined);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -48,6 +51,30 @@ export function Checker() {
   const ids = { label: useId(), hint: useId(), error: useId() };
 
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  // The nav's "Check a message" (and /#check links) scroll here and put the cursor in the box.
+  useEffect(() => {
+    const focusBox = () => {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      formRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+      textareaRef.current?.focus({ preventScroll: true });
+    };
+    if (window.location.hash === "#check") focusBox();
+    window.addEventListener(FOCUS_CHECKER_EVENT, focusBox);
+    return () => window.removeEventListener(FOCUS_CHECKER_EVENT, focusBox);
+  }, []);
+
+  // /?example=<id> (the scam guide's "Try this example"): load that built-in example and run
+  // it. Its stored result replays, so it doesn't use the AI or count towards the limit.
+  useEffect(() => {
+    const ex = exampleFromSearch(window.location.search);
+    if (!ex) return;
+    const t = setTimeout(() => {
+      setText(ex.text);
+      void check(ex.text, null);
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
 
   // Fetch the result view's code once the page is idle, so the first check doesn't wait for it.
   useEffect(() => {
@@ -121,6 +148,7 @@ export function Checker() {
     const controller = new AbortController();
     abortRef.current = controller;
     setState({ phase: "streaming", view: EMPTY_VIEW, slow: false });
+    setSubmitted({ text: message, image: !!image });
     setRun((n) => n + 1);
 
     let body: BodyInit;
@@ -175,7 +203,7 @@ export function Checker() {
 
   return (
     <>
-      <div className="mx-auto w-full max-w-[47rem] px-5 sm:px-8">
+      <div id="check" className="mx-auto w-full max-w-[47rem] scroll-mt-28 px-5 sm:px-8">
         <form ref={formRef} onSubmit={onSubmit} noValidate aria-label="Check a message">
           <Card variant="panel" className="p-2.5">
             <div className="rounded-card border border-border bg-surface-2 transition-[border-color] duration-150 focus-within:border-border-strong focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-subtle">
@@ -285,7 +313,7 @@ export function Checker() {
         <div className="mt-10 text-center">
           <Eyebrow>Try an example</Eyebrow>
           <div className="mt-4 flex flex-wrap justify-center gap-2.5">
-            {EXAMPLES.map((ex) => (
+            {CHIP_EXAMPLES.map((ex) => (
               <Chip key={ex.label} onClick={() => pickExample(ex.text)}>
                 {ex.label}
               </Chip>
@@ -319,7 +347,7 @@ export function Checker() {
               >
                 <p className="w-full text-base text-text-2">Meanwhile, these stored examples don&apos;t count towards the limit:</p>
                 <div className="flex flex-wrap gap-2.5">
-                  {EXAMPLES.map((ex) => (
+                  {CHIP_EXAMPLES.map((ex) => (
                     <Chip key={ex.label} onClick={() => pickExample(ex.text, true)}>
                       {ex.label}
                     </Chip>
@@ -327,7 +355,7 @@ export function Checker() {
                 </div>
               </StateNotice>
             )}
-            {state.phase === "streaming" && <ResultView key={run} view={state.view} slow={state.slow} />}
+            {state.phase === "streaming" && <ResultView key={run} view={state.view} slow={state.slow} pending={submitted} />}
           </div>
         )}
       </div>

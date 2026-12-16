@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { SiteFooter } from "@/components/site/SiteFooter";
-import { SiteNav } from "@/components/site/SiteNav";
+import { SiteHeader } from "@/components/site/SiteHeader";
 import { buttonClasses, Eyebrow } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Page not found", robots: { index: false } };
@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Page not found", robots: { index: fa
 export default function NotFound() {
   return (
     <>
-      <SiteNav />
+      <SiteHeader />
       <main id="main" className="mx-auto w-full max-w-hero px-5 pt-16 pb-8 text-center sm:px-8 sm:pt-24">
         <Eyebrow variant="pill">404 · not found</Eyebrow>
         <h1 className="mt-7 text-display text-balance sm:mt-9">

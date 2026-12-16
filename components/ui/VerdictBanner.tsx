@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { CircleDashed, CircleQuestionMark, Info, OctagonAlert, SearchCheck, TriangleAlert, Zap } from "lucide-react";
 import { VERDICT_LABEL, type Verdict } from "@/lib/check/types";
 import { stepText } from "@/lib/check/view";
@@ -39,6 +40,7 @@ export function VerdictBanner({
   quick,
   lang,
   checkedAt,
+  still,
   className,
 }: {
   verdict: Verdict;
@@ -52,14 +54,20 @@ export function VerdictBanner({
   lang?: string;
   /** Stored example: when it was checked. */
   checkedAt?: string | null;
+  /** No landing animation (static specimens). By default the verdict lands like a stamp. */
+  still?: boolean;
   className?: string;
 }) {
+  const labelId = useId();
   const { status, Icon } = config[verdict];
   const s = statusStyles[status];
   const langAttr = lang && lang !== "und" ? lang : undefined;
 
   return (
-    <section aria-labelledby="verdict-label" className={cx("animate-rise rounded-card-lg border p-5 shadow-hero sm:p-8", s.tint, className)}>
+    <section
+      aria-labelledby={labelId}
+      className={cx("rounded-card-lg border p-5 shadow-hero sm:p-8", !still && "animate-stamp", s.tint, className)}
+    >
       <div className="flex flex-col gap-5 sm:flex-row sm:gap-6">
         <Icon aria-hidden className={cx("size-8 shrink-0 sm:mt-1", s.text)} strokeWidth={1.75} />
         <div className="min-w-0 flex-1">
@@ -73,7 +81,7 @@ export function VerdictBanner({
             )}
             {checkedAt && <Tag tone="outline">Stored example · checked on {formatDay(checkedAt)}</Tag>}
           </div>
-          <h2 id="verdict-label" className={cx("mt-2 text-[2.25rem] font-semibold leading-none tracking-display text-balance sm:text-[3.25rem]", s.text)}>
+          <h2 id={labelId} className={cx("mt-2 text-[2.25rem] font-semibold leading-none tracking-display text-balance sm:text-[3.25rem]", s.text)}>
             {VERDICT_LABEL[verdict]}
           </h2>
           {headline === null ? (

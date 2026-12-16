@@ -1,8 +1,9 @@
 "use client";
 
 import { ArrowDownRight, ChevronDown, Info } from "lucide-react";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { EvidenceItem, Explanation } from "@/lib/check/types";
+import { arrivalIndex, litHighlights, scanning } from "@/lib/check/choreo";
 import type { CheckView, Stage } from "@/lib/check/view";
 import { brand } from "@/lib/brand";
 import type { Mark } from "@/lib/marks";
@@ -11,6 +12,8 @@ import { evidenceLabel } from "@/lib/tools/types";
 import { Card, Eyebrow, EvidenceRow, MarkedText, Skeleton, StatusDot, VerdictBanner } from "@/components/ui";
 import { CheckList, CheckTrace } from "./CheckList";
 import { ClaimsPanel } from "./ClaimsPanel";
+import { WarnSomeone } from "./WarnSomeone";
+import { shareCardContent } from "@/lib/share/card";
 
 const rise = (i: number): CSSProperties => ({ animationDelay: `${i * 80}ms` });
 
@@ -111,12 +114,18 @@ function WhySection({ explanation, onJump }: { explanation: Explanation; onJump:
 
 function EvidenceSection({
   evidence,
+  stagger,
+  streaming,
   activeId,
   foldOpen,
   setFoldOpen,
   onShowInMessage,
 }: {
   evidence: EvidenceItem[];
+  /** Per-row stagger index (rows from one check slide in 80 ms apart). */
+  stagger: (row: EvidenceItem) => number;
+  /** Rows are still arriving: shown in arrival order, the verdict isn't in yet. */
+  streaming: boolean;
   activeId: string | null;
   foldOpen: boolean;
   setFoldOpen: (open: boolean) => void;
@@ -130,12 +139,12 @@ function EvidenceSection({
   const patterns = evidence.filter((r) => evidenceLabel(r) === "Warning pattern").length;
   const checked = evidence.length - facts - patterns;
   const usesSafeBrowsing = evidence.some((r) => r.source === SAFE_BROWSING_SOURCE);
-  const row = (r: EvidenceItem, i: number) => (
+  const row = (r: EvidenceItem) => (
     <li key={r.id}>
       <EvidenceRow
         id={`ev-${r.id}`}
         result={r}
-        index={i}
+        index={stagger(r)}
         active={activeId === r.id}
         onShowInMessage={r.quotes?.length ? () => onShowInMessage(r) : undefined}
       />
@@ -143,7 +152,7 @@ function EvidenceSection({
   );
 
   return (
-    <section aria-labelledby="evidence-heading" className="animate-rise" style={rise(1)}>
+    <section aria-labelledby="evidence-heading" aria-busy={streaming || undefined}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-1">
         <h2 id="evidence-heading" className="text-[1.375rem] font-semibold tracking-heading">
           Evidence
@@ -158,6 +167,10 @@ function EvidenceSection({
 
       {shown.length > 0 ? (
         <ol className="mt-4 space-y-3">{shown.map(row)}</ol>
+      ) : streaming ? (
+        <p className="mt-4 rounded-card border border-hairline bg-surface px-4 py-4 text-base text-muted sm:px-5">
+          {evidence.length ? "Nothing red, amber or official so far." : "Results appear here as each check finishes."}
+        </p>
       ) : (
         <p className="mt-4 rounded-card border border-hairline bg-surface px-4 py-4 text-base text-muted sm:px-5">
           {evidence.length
@@ -200,13 +213,32 @@ function EvidenceSection({
   );
 }
 
-function MessageSkeleton() {
+/**
+ * The message while it's being read: what you pasted (or, for a screenshot, placeholder lines),
+ * with a hairline scan sweeping down it once. It is replaced by the marked-up message as soon as
+ * the reading comes back; the sweep never holds anything up.
+ */
+function MessageStage({ pending }: { pending?: { text: string; image: boolean } }) {
+  const text = pending?.text.trim();
   return (
-    <Card aria-hidden className="p-5 sm:p-7 [grid-area:message]">
-      <Skeleton className="h-5 w-36 rounded-full" />
-      <Skeleton className="mt-6 h-4 w-full rounded-full" />
-      <Skeleton className="mt-3 h-4 w-11/12 rounded-full" />
-      <Skeleton className="mt-3 h-4 w-3/4 rounded-full" />
+    <Card as="section" aria-label="Reading the message" className="p-5 sm:p-7 [grid-area:message]">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-[1.375rem] font-semibold tracking-heading">{text ? "The message" : "Your screenshot"}</p>
+        <p className="font-mono text-label uppercase text-subtle">Reading</p>
+      </div>
+      <div className="relative mt-5 overflow-hidden">
+        {text ? (
+          <p className="line-clamp-[12] whitespace-pre-wrap text-lg leading-[1.75] text-text-2 wrap-break-word">{text}</p>
+        ) : (
+          <div aria-hidden className="space-y-3 py-1">
+            <Skeleton className="h-4 w-full rounded-full" />
+            <Skeleton className="h-4 w-11/12 rounded-full" />
+            <Skeleton className="h-4 w-3/4 rounded-full" />
+          </div>
+        )}
+        {pending?.image && text && <p className="mt-3 font-mono text-[0.75rem] text-subtle">+ a screenshot, read together with the text</p>}
+        <span aria-hidden className="scan-line" />
+      </div>
     </Card>
   );
 }
@@ -247,13 +279,30 @@ function ChecklistSkeleton() {
  * trace. Tap a highlighted phrase to jump to its evidence; tap "Show in message" on a row
  * to see its words in the message.
  */
-export function ResultView({ view, slow = false }: { view: CheckView; slow?: boolean }) {
+export function ResultView({
+  view,
+  slow = false,
+  pending,
+}: {
+  view: CheckView;
+  slow?: boolean;
+  /** What was submitted, shown as the stage while the message is read. */
+  pending?: { text: string; image: boolean };
+}) {
   const [activeRow, setActiveRow] = useState<{ id: string; n: number } | null>(null);
   const [activeQuotes, setActiveQuotes] = useState<{ quotes: string[]; n: number } | null>(null);
   const [foldOpen, setFoldOpen] = useState(false);
+  // Phrases pulse as they light up while the check streams in; once it has settled, they don't.
+  const [calm, setCalm] = useState(false);
   const messageRef = useRef<HTMLDivElement>(null);
   const aiOk = view.aiStatus === "ok";
   const reduce = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  useEffect(() => {
+    if (!view.complete) return;
+    const t = setTimeout(() => setCalm(true), 700);
+    return () => clearTimeout(t);
+  }, [view.complete]);
 
   // Jump to a row: open the fold if it's in there, scroll, focus, then let the pulse fade.
   useEffect(() => {
@@ -287,17 +336,25 @@ export function ResultView({ view, slow = false }: { view: CheckView; slow?: boo
 
   const active = activeQuotes?.quotes ?? [];
   const overlaps = (a: string, b: string) => a.includes(b) || b.includes(a);
-  const marks: Mark[] = view.highlights.map((h) => ({
+  const lit = litHighlights(view);
+  const marks: Mark[] = view.highlights.map((h, i) => ({
     quote: h.quote,
     tone: h.status,
     label: h.reason,
     evidenceIds: view.complete ? h.evidenceIds : undefined,
     active: active.some((q) => overlaps(q, h.quote)),
+    lit: lit[i],
+    pulse: !calm,
   }));
   // Words a row is about that no highlight covers: shown as a neutral mark while active.
   for (const q of active) {
     if (!view.highlights.some((h) => overlaps(q, h.quote))) marks.push({ quote: q, tone: "focus", active: true });
   }
+  // The share image's content: labels and the link's domain only (lib/share/card.ts).
+  const card = useMemo(
+    () => (view.complete && view.verdict && view.claims ? shareCardContent({ verdict: view.verdict.verdict, claims: view.claims, evidence: view.evidence }) : null),
+    [view.complete, view.verdict, view.claims, view.evidence],
+  );
   const reds = view.highlights.filter((h) => h.status === "red").length;
   const ambers = view.highlights.length - reds;
   const lang = view.language !== "und" ? view.language : undefined;
@@ -329,8 +386,8 @@ export function ResultView({ view, slow = false }: { view: CheckView; slow?: boo
               <h2 id="message-heading" className="text-[1.375rem] font-semibold tracking-heading">
                 {SOURCE_LABEL[view.message.source]}
               </h2>
-              {view.highlights.length > 0 && (
-                <p className="flex items-center gap-4 font-mono text-label uppercase text-subtle">
+              {view.highlights.length > 0 && view.complete && (
+                <p className="flex animate-rise items-center gap-4 font-mono text-label uppercase text-subtle">
                   {reds > 0 && (
                     <span className="inline-flex items-center gap-2">
                       <StatusDot status="red" className="size-2 ring-2" />
@@ -362,9 +419,9 @@ export function ResultView({ view, slow = false }: { view: CheckView; slow?: boo
               <p className="mt-5 text-base text-muted">Nothing in the wording stood out. The checks look further.</p>
             )}
           </Card>
-        ) : (
-          <MessageSkeleton />
-        )}
+        ) : scanning(view) ? (
+          <MessageStage pending={pending} />
+        ) : null}
 
         {view.claims ? (
           <ClaimsPanel claims={view.claims} aiOk={aiOk} className="animate-rise [grid-area:claims]" style={rise(1)} />
@@ -372,31 +429,42 @@ export function ResultView({ view, slow = false }: { view: CheckView; slow?: boo
           <ClaimsSkeleton />
         )}
 
+        {/* Fixed slots: the evidence list keeps its place (and its rows) from the first row to the
+            final, sorted result, so nothing re-animates when the check completes. */}
         <div className="space-y-5 sm:space-y-6 [grid-area:checks]">
-          {view.complete ? (
-            <>
-              {view.explanation && <WhySection explanation={view.explanation} onJump={jumpTo} />}
-              <EvidenceSection
-                evidence={view.evidence}
-                activeId={activeRow?.id ?? null}
-                foldOpen={foldOpen}
-                setFoldOpen={setFoldOpen}
-                onShowInMessage={(r) => setActiveQuotes((prev) => ({ quotes: r.quotes ?? [], n: (prev?.n ?? 0) + 1 }))}
-              />
-              {view.trace.length > 0 && <CheckTrace entries={view.trace} evidence={view.evidence} stats={view.stats} mode={view.mode} quickReason={view.quickReason} />}
-            </>
-          ) : (
+          {view.complete && view.explanation ? <WhySection explanation={view.explanation} onJump={jumpTo} /> : null}
+          {!view.complete ? (
             <section aria-labelledby="checks-heading" aria-busy="true">
               <h2 id="checks-heading" className="px-1 text-[1.375rem] font-semibold tracking-heading">
                 {view.mode === "quick" ? "Quick checks" : "The agent's checks"}
               </h2>
               <div className="mt-4">
-                {view.trace.length ? <CheckList entries={view.trace} doneIds={view.doneIds} evidence={view.evidence} /> : <ChecklistSkeleton />}
+                {view.trace.length ? (
+                  <CheckList entries={view.trace} doneIds={view.doneIds} evidence={view.evidence} stage={view.stage} />
+                ) : (
+                  <ChecklistSkeleton />
+                )}
               </div>
             </section>
-          )}
+          ) : null}
+          {view.complete || view.evidence.length > 0 ? (
+            <EvidenceSection
+              evidence={view.evidence}
+              stagger={(r) => arrivalIndex(r.id, view.trace)}
+              streaming={!view.complete}
+              activeId={activeRow?.id ?? null}
+              foldOpen={foldOpen}
+              setFoldOpen={setFoldOpen}
+              onShowInMessage={(r) => setActiveQuotes((prev) => ({ quotes: r.quotes ?? [], n: (prev?.n ?? 0) + 1 }))}
+            />
+          ) : null}
+          {view.complete && view.trace.length > 0 ? (
+            <CheckTrace entries={view.trace} evidence={view.evidence} stats={view.stats} mode={view.mode} quickReason={view.quickReason} />
+          ) : null}
         </div>
       </div>
+
+      {card && <WarnSomeone card={card} />}
 
       {view.complete && (
         <p className="flex animate-rise items-start gap-3 px-1 pt-2 text-base text-muted" style={rise(2)}>

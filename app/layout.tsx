@@ -29,6 +29,8 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
+const ANNOUNCE_SCRIPT = `try{if(localStorage.getItem("sl-announce-dismissed"))document.documentElement.dataset.announce="off"}catch(e){}`;
+
 export const viewport: Viewport = {
   themeColor: "#0B0C0E",
   colorScheme: "dark",
@@ -36,7 +38,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geist.variable} ${geistMono.variable} ${instrumentSerif.variable}`}>
+    <html lang="en" className={`${geist.variable} ${geistMono.variable} ${instrumentSerif.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Before first paint: keep a dismissed announcement bar hidden (no layout shift). */}
+        <script dangerouslySetInnerHTML={{ __html: ANNOUNCE_SCRIPT }} />
+      </head>
       <body className="min-h-dvh">
         <a
           href="#main"

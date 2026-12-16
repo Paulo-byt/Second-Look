@@ -146,3 +146,4 @@ function pickActions(verdict: Verdict, claims: Claims, evidence: readonly ToolRe
 }
 
 export * from "./text";
+export * from "./scam-type";

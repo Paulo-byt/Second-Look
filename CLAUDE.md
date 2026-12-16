@@ -132,6 +132,27 @@ j) **Keep dev-server RAM low** (machine has ~8 GB). No heavy dependencies withou
 - Docs and BotFather texts: `docs/telegram.md`. Dev-only asset pages: `app/brand-assets/*` (404 in
   production).
 
+## Product pages and the signature moment (Phase 4.5)
+
+- **"The second look"** (a check streaming in) is derived only from streamed events
+  (`lib/check/choreo.ts`): the message is the stage (one scan-line sweep while it's read), a phrase
+  lights when an evidence row about it arrives, checks go pending -> running -> result icon, the
+  verdict lands last (`animate-stamp`). Nothing ever waits for an animation. Reduced motion: no
+  sweep, no scale, no pulse, fades only (`app/globals.css`, tested). Stored examples replay the
+  same events in ~3 s (`replaySchedule()`).
+- Built-in examples = chips + the scam guide's (`chip` / `guide` in `data/test-messages.json`), all
+  stored in `data/examples-cache.json`; `/?example=<id>` loads one. Rerun `npm run cache:examples`
+  after a prompt bump.
+- The headline names the scam type when known (`scamType()` / `namedScamType()`, `lib/verdict`);
+  never for "No scam signs found". The type never changes the verdict.
+- **Share image ("Warn someone")**: drawn in the browser from `shareCardContent()` only: verdict,
+  scam type, fixed plain-words flag, the link's domain defanged, the site. Never message text, a
+  quote, a name, a number or an evidence line. Nothing uploaded.
+- Content lives in `lib/content/` (scams, FAQ + FAQPage data, checks). Every claim on a page must
+  match what the app does. The stats strip comes only from `data/demo/snapshot.json`.
+- The home page's sample data is a stored example with `.example` links only (`SAMPLE_EXAMPLE_ID`).
+- Page fade only on client navigations (`PageFade`): the first paint never waits for a fade.
+
 ## Design system: "forensic night"
 
 Dark, restrained, high-end. **Colour only on evidence.** Reference: `/styleguide`.
@@ -158,17 +179,20 @@ Source of truth: `app/globals.css` (`@theme`). `lib/design-tokens.ts` mirrors it
 
 ## Layout
 
-- `app/`: pages (`/`, `/styleguide`, 404, error), metadata images/manifest/robots/sitemap, API
-  routes (`/api/health`, `/api/check`, `/api/telegram`)
-- `components/ui/`: design-system components; `components/checker/`: paste form + results;
-  `components/site/`: nav, footer, landing sections
+- `app/`: pages (`/`, `/how-it-works`, `/scams`, `/faq`, `/privacy`, `/about`, `/styleguide`, 404,
+  error), metadata images/manifest/robots/sitemap, API routes (`/api/health`, `/api/check`,
+  `/api/telegram`)
+- `components/ui/`: design-system components; `components/checker/`: paste form + results +
+  share image; `components/site/`: header, nav, footer, FAQ, scam guide; `components/site/home/`:
+  landing sections
 - `lib/extract/`: message reading (regex pre-pass, Gemini, merge); `lib/usage.ts`: request counter
 - `lib/tools/`: one file per tool + shared type + `checks.ts`; `lib/agent/`: the agent loop;
   `lib/verdict/`: verdict rules + the server's own wording
 - `lib/net/`: guarded HTTP, DNS, domain parsing; `lib/official/`: official-site registry + Wikidata;
   `lib/demo/`: defanged demo links and snapshot
-- `lib/check/`: request validation, response types, example chips + cache, web rate limiter,
-  styleguide specimen; `lib/telegram/`: the bot; `lib/site.ts`: site URL + bot username
+- `lib/check/`: request validation, response types, choreography, examples + cache, web rate
+  limiter, styleguide specimen; `lib/content/`: scams, FAQ, checks; `lib/share/`: share image
+  content; `lib/telegram/`: the bot; `lib/site.ts`: site URLs, repo, bot username
 - `scripts/*.live.ts`: opt-in live scripts (`vitest.live.config.mts`); `scripts/bot-dev*`,
   `telegram-set-webhook.mjs`, `render-assets.mjs`
 - `data/official-sites.json`: curated official sites (schema in `data/README.md`); `data/demo/`

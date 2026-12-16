@@ -50,3 +50,12 @@ export const radii = [
   { name: "panel", value: "30px", use: "Hero panels" },
   { name: "full", value: "9999px", use: "Pills, chips, dots" },
 ] as const;
+
+type TokenName = (typeof colorGroups)[number]["tokens"][number]["name"];
+
+/** Every colour token by name, plus the evidence edges (40% alpha), for canvas drawing (share image). */
+export const TOKEN_COLORS: Record<TokenName | "red-edge" | "amber-edge", string> = {
+  ...(Object.fromEntries(colorGroups.flatMap((g) => g.tokens.map((t) => [t.name, t.value]))) as Record<TokenName, string>),
+  "red-edge": "rgb(255 90 60 / 0.4)",
+  "amber-edge": "rgb(242 181 68 / 0.4)",
+};

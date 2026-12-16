@@ -41,16 +41,31 @@ export function replayEvents(result: CheckResponse): CheckEvent[] {
   return events;
 }
 
-/** Pause before sending a replayed event, so the stored checklist resolves like a live one. */
-export function replayDelay(event: CheckEvent): number {
-  switch (event.type) {
-    case "check":
-      return 110;
-    case "stage":
-      return event.stage === "explaining" ? 300 : 160;
-    case "plan":
-      return 220;
-    default:
-      return 60;
-  }
+/** A stored example replays in about this long, so the whole "second look" is always seen. */
+export const REPLAY_TOTAL_MS = 3000;
+
+/**
+ * Pause before sending each replayed event: the stored check plays back compressed to ~3 s
+ * with the same choreography as a live one (the scan sweep while it's read, each check ticking
+ * through, the verdict last). The page animates whatever arrives; it never waits on this.
+ */
+export function replaySchedule(events: readonly CheckEvent[]): number[] {
+  const checks = events.filter((e) => e.type === "check").length;
+  const fixed: Record<string, number> = {
+    reading: 1200, // the scan line's single sweep (app/globals.css --animate-scan) fits in here
+    planning: 150,
+    plan: 250,
+    checking: 200,
+    following_up: 200,
+    deciding: 150,
+    verdict: 200,
+    explaining: 150,
+    result: 250,
+  };
+  const key = (e: CheckEvent) => (e.type === "stage" ? (e.stage === "reading" ? "start" : e.stage) : e.type);
+  const base = events.reduce((sum, e) => sum + (fixed[key(e)] ?? 0), 0);
+  const perCheck = checks ? Math.min(700, Math.max(90, Math.round((REPLAY_TOTAL_MS - base) / checks))) : 0;
+  // A message with few or no checks still lands its verdict at about the same time.
+  const spare = Math.max(0, Math.min(1200, REPLAY_TOTAL_MS - base - perCheck * checks));
+  return events.map((e) => (e.type === "check" ? perCheck : (fixed[key(e)] ?? 0) + (key(e) === "deciding" ? spare : 0)));
 }

@@ -1,4 +1,5 @@
 import type { Verdict } from "@/lib/check/types";
+import type { ScamType } from "./scam-type";
 
 /**
  * The server's own wording: headlines, "What to do" steps and caution lines, in English and
@@ -113,7 +114,44 @@ const HEADLINES: Record<Verdict, Record<TemplateLang, string>> = {
   },
 };
 
-export function headlineText(verdict: Verdict, lang: TemplateLang): string {
+/**
+ * Sharper headlines that name the scam, used for "Likely scam" and "Suspicious" when the scam
+ * type is known (lib/verdict/scam-type.ts). They describe what the message looks like; the
+ * verdict label above them stays the code's.
+ */
+const SCAM_HEADLINES: Record<Exclude<ScamType, "fake_credit_alert">, Record<TemplateLang, string>> = {
+  parcel_fee: {
+    en: "This looks like a fake delivery notice made to get a fee or your card details.",
+    pcm: "Dis one resemble fake delivery message wey wan collect fee or your card details.",
+  },
+  account_suspension: {
+    en: "This looks like a fake account alert made to get your login or bank details.",
+    pcm: "Dis one resemble fake account alert wey wan collect your login or bank details.",
+  },
+  new_number: {
+    en: "This looks like someone pretending to be a person you know, to get money from you.",
+    pcm: "Dis one resemble person wey dey pretend say na your person, make you send am money.",
+  },
+  fake_investment: {
+    en: "This looks like a fake payout used to get you to deposit.",
+    pcm: "Dis one resemble fake payout wey dem dey use make you deposit money.",
+  },
+  job_fee: {
+    en: "This looks like a fake job offer that wants you to pay first.",
+    pcm: "Dis one resemble fake job offer wey wan make you pay money first.",
+  },
+  fake_prize: {
+    en: "This looks like a fake prize used to get your money or your details.",
+    pcm: "Dis one resemble fake prize wey dem dey use collect your money or your details.",
+  },
+  call_forwarding: {
+    en: "This code would forward your calls to a stranger, who could then take over your accounts.",
+    pcm: "Dis code go forward your calls go another person, wey fit use am enter your accounts.",
+  },
+};
+
+export function headlineText(verdict: Verdict, lang: TemplateLang, type: ScamType | null = null): string {
+  if (type && type !== "fake_credit_alert" && (verdict === "likely_scam" || verdict === "suspicious")) return SCAM_HEADLINES[type][lang];
   return HEADLINES[verdict][lang];
 }
 

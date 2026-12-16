@@ -81,6 +81,15 @@
   /* A linked row or phrase pulses twice when you jump to it. Off under reduced motion; the
      persistent "active" border still shows which one it is. */
   --animate-pulse-ring: pulse-ring 900ms var(--ease-out-soft) 2;
+  /* "The second look" (a check streaming in). Each one plays once, when the state it shows
+     arrives; nothing waits for them. Under reduced motion they become plain fades (below). */
+  --animate-scan: scan 1.2s ease-in-out 1 both;
+  --animate-phrase-pulse: phrase-pulse 200ms ease-out 1;
+  --animate-tick: tick 200ms var(--ease-out-soft) both;
+  --animate-stamp: stamp 250ms var(--ease-out-soft) both, edge-flash 700ms ease-out 250ms 1 both;
+  --animate-fade: fade 200ms ease-out both;
+  /* Page transitions (app/template.tsx): opacity only, so nothing moves. */
+  --animate-page: fade 150ms ease-out both;
 
   @keyframes rise {
     from {
@@ -99,6 +108,78 @@
     }
     to {
       box-shadow: 0 0 0 12px rgb(236 235 230 / 0);
+    }
+  }
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  /* A hairline sweeping down the message while it's read. */
+  @keyframes scan {
+    0% {
+      top: 0%;
+      opacity: 0;
+    }
+    12% {
+      opacity: 1;
+    }
+    88% {
+      opacity: 1;
+    }
+    100% {
+      top: 100%;
+      opacity: 0;
+    }
+  }
+
+  /* A phrase lighting up in its status colour as its evidence arrives (--pulse set per tone). */
+  @keyframes phrase-pulse {
+    from {
+      box-shadow: 0 0 0 0 var(--pulse, rgb(236 235 230 / 0.3));
+    }
+    to {
+      box-shadow: 0 0 0 5px transparent;
+    }
+  }
+
+  @keyframes tick {
+    from {
+      opacity: 0;
+      transform: scale(0.7);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* The verdict lands like an evidence stamp: no bounce. */
+  @keyframes stamp {
+    from {
+      opacity: 0;
+      transform: scale(1.04);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* One hairline flash on the verdict banner's border. */
+  @keyframes edge-flash {
+    from {
+      outline: 1px solid rgb(236 235 230 / 0.55);
+      outline-offset: 0;
+    }
+    to {
+      outline: 1px solid transparent;
+      outline-offset: 0;
     }
   }
 
@@ -163,6 +244,64 @@
   textarea::placeholder,
   input::placeholder {
     color: var(--color-subtle);
+  }
+}
+
+/* A Telegram reply rendered on the page (components/site/home): Telegram's formatting, in the system. */
+.tg-reply b {
+  font-weight: 600;
+  color: var(--color-text);
+}
+.tg-reply i {
+  font-style: normal;
+  color: var(--color-muted);
+}
+.tg-reply blockquote {
+  display: block;
+  margin: 0.25rem 0;
+  max-height: 9.5em;
+  overflow: hidden;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface);
+  padding: 0.75rem 0.875rem;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+/* A dismissed announcement bar stays hidden (set before paint in app/layout.tsx). */
+html[data-announce="off"] .announce-bar {
+  display: none;
+}
+
+/* The scan line: text-2 at low opacity, one hairline. */
+@utility scan-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background-color: rgb(217 216 211 / 0.28);
+  box-shadow: 0 0 12px 0 rgb(217 216 211 / 0.12);
+  pointer-events: none;
+  animation: var(--animate-scan);
+}
+
+/*
+ * Reduced motion: no sweep, no scale, no pulse. State changes are instant, with simple fades
+ * where something appears (the rule after this one zeroes everything else).
+ * tests/choreo.test.ts checks this block.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .scan-line {
+    display: none !important;
+  }
+  .animate-stamp,
+  .animate-rise,
+  .animate-tick {
+    animation: var(--animate-fade) !important;
+  }
+  .animate-phrase-pulse {
+    animation: none !important;
   }
 }
 

@@ -7,4 +7,5 @@ export { LogoMark } from "./LogoMark";
 export { MarkedText } from "./MarkedText";
 export { Skeleton } from "./Skeleton";
 export { StatusDot } from "./StatusDot";
+export { StatusIcon } from "./StatusIcon";
 export { VerdictBanner } from "./VerdictBanner";

@@ -17,7 +17,7 @@ import { scrubEvent, scrubResult } from "./scrub";
 import { fetchableUrl, sortEvidence } from "@/lib/tools/checks";
 import { defaultToolDeps, type ToolDeps } from "@/lib/tools/deps";
 import type { ToolResult } from "@/lib/tools/types";
-import { actionText, cautionText, decideVerdict, templateLang } from "@/lib/verdict";
+import { actionText, cautionText, decideVerdict, headlineText, namedScamType, scamType, templateLang } from "@/lib/verdict";
 import { createExecutor, hostOf, siteKey } from "./executor";
 import { templateExplanation, validateExplanation, type ExplainRejection } from "./explain";
 import { capSpecs, countsAsCall, dedupeSpecs, guardrailSpecs, linkGuardrails, MAX_TOOL_CALLS, quickSpecs } from "./guardrails";
@@ -302,7 +302,9 @@ export async function runCheck(
   emit({ type: "verdict", verdict: v.verdict, whatToDo: steps, caution: caution0, incomplete: v.incomplete });
 
   // 6. Explanation: the AI's, if it passes every check; otherwise the template.
-  let explanation = templateExplanation(v.verdict, sorted, claims.language);
+  // The scam it looks like (if any) sharpens the headline; it never changes the verdict.
+  const type = namedScamType(v.verdict, scamType(claims, sorted));
+  let explanation = templateExplanation(v.verdict, sorted, claims.language, type);
   let whatToDo = steps;
   let caution = caution0;
   const explainBudget = Math.min(b.explainMs, left() - 300);
@@ -320,6 +322,7 @@ export async function runCheck(
         input: buildExplainInput({
           messageText,
           verdict: v.verdict,
+          headline: type ? headlineText(v.verdict, "en", type) : null,
           evidence: sorted,
           whatToDo: translate ? enSteps : steps,
           caution: v.caution ? cautionText(v.caution, translate ? "en" : lang) : null,

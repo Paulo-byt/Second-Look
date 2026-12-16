@@ -38,3 +38,13 @@ export function fillDemoLinks(text: string): string {
 export function linkKey(url: string): string {
   return url.trim().replace(/^[a-z]+:\/\//i, "").replace(/^www\./i, "").replace(/\/$/, "").toLowerCase();
 }
+
+/** Replaces {{demo:<id>}} placeholders with the DEFANGED link, as stored: for showing a message on a page. */
+export function fillDemoLinksDefanged(text: string): string {
+  const stored = new Map([...links.links, ...links.reported].map((l) => [l.id, l.url]));
+  return text.replace(/\{\{demo:([a-z0-9-]+)\}\}/g, (_m, id: string) => {
+    const url = stored.get(id);
+    if (!url) throw new Error(`Unknown demo link "${id}" (data/demo/links.json)`);
+    return url;
+  });
+}

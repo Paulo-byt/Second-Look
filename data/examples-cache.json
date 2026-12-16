@@ -1,24 +1,30 @@
 {
-  "version": "extract-v8+agent-v3",
+  "version": "extract-v8+agent-v4",
   "defanged": true,
   "entries": {
     "courier-fee": {
       "verdict": "likely_scam",
       "explanation": {
-        "headline": "This message is a likely scam using a fake delivery link and false fee demands.",
+        "headline": "This looks like a fake delivery notice made to get a fee or your card details.",
         "bullets": [
           {
-            "text": "The link mydhlapp[.]com is flagged as a phishing site by Google Safe Browsing and does not belong to DHL.",
+            "text": "The link mydhlapp[.]com is flagged as a deceptive phishing site by Google Safe Browsing and is not the official DHL website.",
             "evidenceRefs": [
               "e6",
-              "e7"
+              "e7",
+              "e4"
             ]
           },
           {
-            "text": "The message uses urgency, threats of returning your parcel, and requests an unexpected fee.",
+            "text": "The message demands a delivery fee and pressures you with a 12-hour deadline.",
             "evidenceRefs": [
               "e1",
-              "e2",
+              "e2"
+            ]
+          },
+          {
+            "text": "It threatens to return your parcel if you do not act quickly.",
+            "evidenceRefs": [
               "e3"
             ]
           }
@@ -89,11 +95,11 @@
           "kind": "pattern",
           "status": "amber",
           "finding": "It rushes you with a deadline, so you act before you think.",
-          "evidence": "“Pay within 12 hours here:”",
+          "evidence": "“Pay within 12 hours”",
           "source": "Wording of the message",
           "id": "e2",
           "quotes": [
-            "Pay within 12 hours here:"
+            "Pay within 12 hours"
           ]
         },
         {
@@ -137,23 +143,10 @@
         {
           "quote": "A redelivery fee of ₦850 is required.",
           "status": "red",
-          "reason": "Demands unexpected delivery fee",
+          "reason": "Asks for unexpected fee",
           "evidenceRef": "warning-patterns",
           "evidenceIds": [
             "e1"
-          ]
-        },
-        {
-          "quote": "hxxps://mydhlapp[.]com",
-          "status": "red",
-          "reason": "Suspicious unofficial link",
-          "evidenceRef": "link-follower",
-          "evidenceIds": [
-            "e6",
-            "e7",
-            "e4",
-            "e5",
-            "e8"
           ]
         },
         {
@@ -163,6 +156,19 @@
           "evidenceRef": "warning-patterns",
           "evidenceIds": [
             "e2"
+          ]
+        },
+        {
+          "quote": "hxxps://mydhlapp[.]com",
+          "status": "red",
+          "reason": "Suspicious delivery link",
+          "evidenceRef": "link-follower",
+          "evidenceIds": [
+            "e6",
+            "e7",
+            "e4",
+            "e5",
+            "e8"
           ]
         }
       ],
@@ -210,7 +216,7 @@
           },
           {
             "type": "urgency",
-            "quote": "Pay within 12 hours here:"
+            "quote": "Pay within 12 hours"
           },
           {
             "type": "threat",
@@ -227,7 +233,7 @@
           "target": "hxxps://mydhlapp[.]com",
           "round": 1,
           "always": true,
-          "ms": 1458,
+          "ms": 1166,
           "evidenceIds": [
             "e7"
           ]
@@ -238,7 +244,7 @@
           "target": "mydhlapp[.]com",
           "round": 1,
           "always": true,
-          "ms": 2369,
+          "ms": 2327,
           "evidenceIds": [
             "e8"
           ]
@@ -249,7 +255,7 @@
           "target": "hxxps://mydhlapp[.]com",
           "round": 1,
           "always": true,
-          "ms": 967,
+          "ms": 684,
           "evidenceIds": [
             "e4"
           ]
@@ -260,7 +266,7 @@
           "target": "DHL Express",
           "round": 1,
           "always": true,
-          "ms": 968,
+          "ms": 684,
           "evidenceIds": [
             "e6"
           ]
@@ -272,7 +278,7 @@
           "round": 1,
           "always": false,
           "reason": "The link claims to be DHL; see where it really goes.",
-          "ms": 953,
+          "ms": 681,
           "evidenceIds": [
             "e5"
           ]
@@ -283,7 +289,7 @@
           "target": "message wording",
           "round": 1,
           "always": true,
-          "ms": 1,
+          "ms": 0,
           "evidenceIds": [
             "e1",
             "e2",
@@ -292,34 +298,35 @@
         }
       ],
       "stats": {
-        "geminiCalls": 5,
+        "geminiCalls": 3,
         "toolRounds": 1,
         "checks": 5,
-        "ms": 21906
+        "ms": 20947
       },
-      "checkedAt": "2026-12-16T13:55:08.308Z"
+      "checkedAt": "2026-12-16T20:21:31.330Z"
     },
     "bvn-suspended": {
       "verdict": "likely_scam",
       "explanation": {
-        "headline": "This message is a likely scam using a fake bank link and threats.",
+        "headline": "This looks like a fake account alert made to get your login or bank details.",
         "bullets": [
           {
-            "text": "The message uses a fake look-alike domain instead of GTBank's official website.",
+            "text": "The link uses a look-alike domain that is not owned by GTBank.",
             "evidenceRefs": [
               "e3",
               "e6"
             ]
           },
           {
-            "text": "It tries to scare you by threatening to restrict your account within 24 hours.",
+            "text": "The domain uses a reserved name that cannot work on the internet.",
             "evidenceRefs": [
-              "e1"
+              "e4"
             ]
           },
           {
-            "text": "The sender falsely pretends to be GTBank.",
+            "text": "The message creates a false sense of urgency by threatening to restrict your account in 24 hours.",
             "evidenceRefs": [
+              "e1",
               "e2"
             ]
           }
@@ -386,15 +393,15 @@
           ]
         },
         {
-          "name": "Impersonation",
+          "name": "Urgency",
           "kind": "pattern",
           "status": "amber",
-          "finding": "It presents itself as someone it may not be.",
-          "evidence": "“- GTBank”",
+          "finding": "It rushes you with a deadline, so you act before you think.",
+          "evidence": "“in 24hrs”",
           "source": "Wording of the message",
           "id": "e2",
           "quotes": [
-            "- GTBank"
+            "in 24hrs"
           ]
         },
         {
@@ -424,9 +431,19 @@
       ],
       "highlights": [
         {
-          "quote": "BVN has been suspended",
+          "quote": "your BVN has been suspended",
           "status": "red",
-          "reason": "False security threat"
+          "reason": "False claim to create panic"
+        },
+        {
+          "quote": "restricted in 24hrs",
+          "status": "amber",
+          "reason": "Creates false urgency",
+          "evidenceRef": "warning-patterns",
+          "evidenceIds": [
+            "e1",
+            "e2"
+          ]
         },
         {
           "quote": "gtbank-bvn-update[[.]]example/verify",
@@ -439,15 +456,6 @@
             "e6",
             "e5",
             "e7"
-          ]
-        },
-        {
-          "quote": "restricted in 24hrs",
-          "status": "amber",
-          "reason": "Creates false urgency",
-          "evidenceRef": "warning-patterns",
-          "evidenceIds": [
-            "e1"
           ]
         }
       ],
@@ -486,8 +494,8 @@
             "quote": "your account will be restricted in 24hrs"
           },
           {
-            "type": "impersonation",
-            "quote": "- GTBank"
+            "type": "urgency",
+            "quote": "in 24hrs"
           }
         ]
       },
@@ -500,7 +508,7 @@
           "target": "hxxp://gtbank-bvn-update[.]example/verify",
           "round": 1,
           "always": true,
-          "ms": 582,
+          "ms": 462,
           "evidenceIds": [
             "e7"
           ]
@@ -511,7 +519,7 @@
           "target": "gtbank-bvn-update[.]example",
           "round": 1,
           "always": true,
-          "ms": 65,
+          "ms": 6,
           "evidenceIds": [
             "e4"
           ]
@@ -522,7 +530,7 @@
           "target": "hxxp://gtbank-bvn-update[.]example/verify",
           "round": 1,
           "always": true,
-          "ms": 65,
+          "ms": 6,
           "evidenceIds": [
             "e3"
           ]
@@ -533,7 +541,7 @@
           "target": "GTBank",
           "round": 1,
           "always": true,
-          "ms": 140,
+          "ms": 7,
           "evidenceIds": [
             "e6"
           ]
@@ -545,7 +553,7 @@
           "round": 1,
           "always": false,
           "reason": "The link claims to be GTBank; see where it really goes.",
-          "ms": 139,
+          "ms": 6,
           "evidenceIds": [
             "e5"
           ]
@@ -556,7 +564,7 @@
           "target": "message wording",
           "round": 1,
           "always": true,
-          "ms": 37,
+          "ms": 5,
           "evidenceIds": [
             "e1",
             "e2"
@@ -564,34 +572,97 @@
         }
       ],
       "stats": {
-        "geminiCalls": 5,
+        "geminiCalls": 3,
         "toolRounds": 1,
         "checks": 5,
-        "ms": 9088
+        "ms": 9196
       },
-      "checkedAt": "2026-12-16T13:55:08.308Z"
+      "checkedAt": "2026-12-16T20:21:31.330Z"
+    },
+    "fake-credit-alert": {
+      "verdict": "cant_confirm",
+      "explanation": {
+        "headline": "A message like this cannot prove that money arrived; fake alerts look real.",
+        "bullets": [],
+        "source": "ai",
+        "lang": "en"
+      },
+      "whatToDo": [
+        "Check your balance in your bank's app. Don't release goods or money until the money shows there.",
+        "If anything still feels off, contact the sender using a number or website you already trust."
+      ],
+      "caution": null,
+      "incomplete": [],
+      "language": "en",
+      "evidence": [],
+      "highlights": [],
+      "message": {
+        "text": "Credit Alert!\nAcct: ******4821\nAmt: NGN45,000.00 CR\nDesc: TRF FROM TUNDE ADEKOLA\nAvail Bal: NGN46,210.55\nDate: 11-12-2026 10:42",
+        "source": "text"
+      },
+      "claims": {
+        "language": "en",
+        "channelGuess": "sms",
+        "claimKind": "money_received",
+        "claimedSender": {
+          "name": null,
+          "type": "bank",
+          "countryHint": "NG"
+        },
+        "links": [],
+        "phoneNumbers": [],
+        "ussdCodes": [],
+        "emails": [],
+        "amounts": [
+          {
+            "raw": "NGN45,000.00",
+            "currency": "NGN",
+            "value": 45000,
+            "source": "both"
+          },
+          {
+            "raw": "NGN46,210.55",
+            "currency": "NGN",
+            "value": 46210.55,
+            "source": "both"
+          }
+        ],
+        "requestedActions": [],
+        "patterns": []
+      },
+      "aiStatus": "ok",
+      "mode": "agent",
+      "trace": [],
+      "stats": {
+        "geminiCalls": 3,
+        "toolRounds": 1,
+        "checks": 0,
+        "ms": 14282
+      },
+      "checkedAt": "2026-12-16T20:21:31.330Z"
     },
     "mum-new-number": {
       "verdict": "suspicious",
       "explanation": {
-        "headline": "Dis message get warning signs wey make am suspicious.",
+        "headline": "Dis one look like person wey dey pretend say na your person to collect money.",
         "bullets": [
           {
-            "text": "E dey tell you make you keep am secret from other people.",
+            "text": "E claim say na new number and ask you make you send money sharp sharp.",
             "evidenceRefs": [
-              "e2"
-            ]
-          },
-          {
-            "text": "E claim say person wey you know get new number, wey be common trick.",
-            "evidenceRefs": [
+              "e2",
               "e3"
             ]
           },
           {
-            "text": "E dey rush you make you send money quick quick.",
+            "text": "E still tell you make you hide am from your papa so you no go fit check well.",
             "evidenceRefs": [
               "e4"
+            ]
+          },
+          {
+            "text": "The phone number na valid Nigeria mobile number.",
+            "evidenceRefs": [
+              "e1"
             ]
           }
         ],
@@ -608,27 +679,15 @@
       "language": "pcm",
       "evidence": [
         {
-          "name": "Secrecy",
-          "kind": "pattern",
-          "status": "amber",
-          "finding": "It asks you to keep it secret, which stops you checking with someone.",
-          "evidence": "“No tell your papa.”",
-          "source": "Wording of the message",
-          "id": "e2",
-          "quotes": [
-            "No tell your papa."
-          ]
-        },
-        {
           "name": "New number",
           "kind": "pattern",
           "status": "amber",
           "finding": "It says the sender has a new number, a common way to impersonate someone you know.",
-          "evidence": "“na this my new number.”",
+          "evidence": "“na this my new number”",
           "source": "Wording of the message",
-          "id": "e3",
+          "id": "e2",
           "quotes": [
-            "na this my new number."
+            "na this my new number"
           ]
         },
         {
@@ -636,11 +695,23 @@
           "kind": "pattern",
           "status": "amber",
           "finding": "It rushes you with a deadline, so you act before you think.",
-          "evidence": "“urgent matter”",
+          "evidence": "“sharp sharp for one urgent matter”",
+          "source": "Wording of the message",
+          "id": "e3",
+          "quotes": [
+            "sharp sharp for one urgent matter"
+          ]
+        },
+        {
+          "name": "Secrecy",
+          "kind": "pattern",
+          "status": "amber",
+          "finding": "It asks you to keep it secret, which stops you checking with someone.",
+          "evidence": "“No tell your papa.”",
           "source": "Wording of the message",
           "id": "e4",
           "quotes": [
-            "urgent matter"
+            "No tell your papa."
           ]
         },
         {
@@ -658,36 +729,22 @@
       ],
       "highlights": [
         {
-          "quote": "na this my new number",
+          "quote": "My phone don spoil, na this my new number.",
           "status": "amber",
           "reason": "Claims to be using a new number",
-          "evidenceRef": "warning-patterns",
-          "evidenceIds": [
-            "e3"
-          ]
-        },
-        {
-          "quote": "urgent matter",
-          "status": "amber",
-          "reason": "Creates false urgency",
-          "evidenceRef": "warning-patterns",
-          "evidenceIds": [
-            "e4"
-          ]
-        },
-        {
-          "quote": "No tell your papa",
-          "status": "red",
-          "reason": "Asks you to keep it secret",
           "evidenceRef": "warning-patterns",
           "evidenceIds": [
             "e2"
           ]
         },
         {
-          "quote": "send me 15k sharp sharp",
+          "quote": "No tell your papa.",
           "status": "red",
-          "reason": "Demands quick money transfer"
+          "reason": "Asks you to keep it secret",
+          "evidenceRef": "warning-patterns",
+          "evidenceIds": [
+            "e4"
+          ]
         }
       ],
       "message": {
@@ -728,16 +785,16 @@
         ],
         "patterns": [
           {
-            "type": "secrecy",
-            "quote": "No tell your papa."
-          },
-          {
             "type": "new_number",
-            "quote": "na this my new number."
+            "quote": "na this my new number"
           },
           {
             "type": "urgency",
-            "quote": "urgent matter"
+            "quote": "sharp sharp for one urgent matter"
+          },
+          {
+            "type": "secrecy",
+            "quote": "No tell your papa."
           }
         ]
       },
@@ -750,8 +807,8 @@
           "target": "+2348030000001",
           "round": 1,
           "always": false,
-          "reason": "Check the phone number the reader is asked to contact urgently.",
-          "ms": 21,
+          "reason": "Check if the urgent money request phone number is valid in Nigeria.",
+          "ms": 11,
           "evidenceIds": [
             "e1"
           ]
@@ -771,40 +828,335 @@
         }
       ],
       "stats": {
-        "geminiCalls": 3,
+        "geminiCalls": 4,
         "toolRounds": 1,
         "checks": 1,
-        "ms": 10339
+        "ms": 15574
       },
-      "checkedAt": "2026-12-16T13:55:08.308Z"
+      "checkedAt": "2026-12-16T20:21:31.330Z"
+    },
+    "airdrop-prize": {
+      "verdict": "likely_scam",
+      "explanation": {
+        "headline": "This looks like a fake prize used to get your money or your details.",
+        "bullets": [
+          {
+            "text": "The link uses a fake address on vercel[.]app instead of the official Binance website.",
+            "evidenceRefs": [
+              "e4",
+              "e6"
+            ]
+          },
+          {
+            "text": "Google Safe Browsing flags this link as a phishing or deceptive site.",
+            "evidenceRefs": [
+              "e8"
+            ]
+          },
+          {
+            "text": "The message asks for your 12-word recovery phrase, which real companies never do.",
+            "evidenceRefs": [
+              "e3"
+            ]
+          }
+        ],
+        "source": "ai",
+        "lang": "en"
+      },
+      "whatToDo": [
+        "Don't open the link or enter any details on it.",
+        "Never share an OTP, PIN, password or recovery phrase. No real company will ask you for it.",
+        "If you want to check, go to binance[.]com yourself or use the official Binance app, not anything in this message."
+      ],
+      "caution": null,
+      "incomplete": [],
+      "language": "en",
+      "evidence": [
+        {
+          "name": "Look-alike domain",
+          "kind": "fact",
+          "status": "red",
+          "finding": "binance-red-packet[.]vercel[.]app adds words to the brand name \"binance\", but it isn't Binance's domain (binance[.]com). It's a page on vercel[.]app, where anyone can publish.",
+          "evidence": "binance-red-packet[.]vercel[.]app",
+          "source": "Compared with official domains (curated list, Wikidata P856)",
+          "id": "e4",
+          "quotes": [
+            "hxxps://binance-red-packet[.]vercel[.]app"
+          ]
+        },
+        {
+          "name": "Official website",
+          "kind": "fact",
+          "status": "red",
+          "finding": "Binance's official website is binance[.]com. This link goes to binance-red-packet[.]vercel[.]app, which is not Binance's.",
+          "evidence": "link: binance-red-packet[.]vercel[.]app · official: binance[.]com",
+          "source": "Curated list from Wikidata Q51403327 (official website, P856), checked 2026-12-15",
+          "id": "e6",
+          "quotes": [
+            "Binance",
+            "hxxps://binance-red-packet[.]vercel[.]app"
+          ]
+        },
+        {
+          "name": "Google Safe Browsing",
+          "kind": "fact",
+          "status": "red",
+          "finding": "Google Safe Browsing lists this link as a phishing or deceptive site.",
+          "evidence": "hxxps://binance-red-packet[.]vercel[.]app · SOCIAL_ENGINEERING",
+          "source": "Google Safe Browsing",
+          "id": "e8",
+          "quotes": [
+            "hxxps://binance-red-packet[.]vercel[.]app"
+          ]
+        },
+        {
+          "name": "Asks for codes or passwords",
+          "kind": "pattern",
+          "status": "red",
+          "finding": "It asks for a code, password, PIN or recovery phrase. Real organisations never ask for these.",
+          "evidence": "“enter your 12-word recovery phrase”",
+          "source": "Wording of the message",
+          "id": "e3",
+          "quotes": [
+            "enter your 12-word recovery phrase"
+          ]
+        },
+        {
+          "name": "Domain registration",
+          "kind": "fact",
+          "status": "amber",
+          "finding": "This site is on vercel[.]app, a free hosting service where anyone can publish a page in minutes. The site's own age can't be checked.",
+          "evidence": "binance-red-packet[.]vercel[.]app",
+          "source": "Second Look's list of free hosting services",
+          "id": "e7",
+          "quotes": [
+            "hxxps://binance-red-packet[.]vercel[.]app"
+          ]
+        },
+        {
+          "name": "Prize or reward",
+          "kind": "pattern",
+          "status": "amber",
+          "finding": "It offers a prize or reward.",
+          "evidence": "“Congratulations! Your wallet has been selected for the Binance red packet airdrop worth $2,500.”",
+          "source": "Wording of the message",
+          "id": "e1",
+          "quotes": [
+            "Congratulations! Your wallet has been selected for the Binance red packet airdrop worth $2,500."
+          ]
+        },
+        {
+          "name": "Urgency",
+          "kind": "pattern",
+          "status": "amber",
+          "finding": "It rushes you with a deadline, so you act before you think.",
+          "evidence": "“Claim before midnight”",
+          "source": "Wording of the message",
+          "id": "e2",
+          "quotes": [
+            "Claim before midnight"
+          ]
+        },
+        {
+          "name": "Link destination",
+          "kind": "fact",
+          "status": "unknown",
+          "finding": "This link goes straight to binance-red-packet[.]vercel[.]app. It doesn't redirect.",
+          "evidence": "hxxps://binance-red-packet[.]vercel[.]app/ (200)",
+          "source": "Followed by hand, headers only",
+          "id": "e5",
+          "quotes": [
+            "hxxps://binance-red-packet[.]vercel[.]app"
+          ]
+        }
+      ],
+      "highlights": [
+        {
+          "quote": "Claim before midnight",
+          "status": "amber",
+          "reason": "Creates artificial urgency",
+          "evidenceRef": "warning-patterns",
+          "evidenceIds": [
+            "e2"
+          ]
+        },
+        {
+          "quote": "hxxps://binance-red-packet[.]vercel[.]app",
+          "status": "red",
+          "reason": "Fake domain not on official site",
+          "evidenceRef": "link-follower",
+          "evidenceIds": [
+            "e4",
+            "e6",
+            "e8",
+            "e7",
+            "e5"
+          ]
+        },
+        {
+          "quote": "enter your 12-word recovery phrase",
+          "status": "red",
+          "reason": "Steals your wallet access",
+          "evidenceRef": "warning-patterns",
+          "evidenceIds": [
+            "e3"
+          ]
+        }
+      ],
+      "message": {
+        "text": "Binance: Congratulations! Your wallet has been selected for the Binance red packet airdrop worth $2,500. Claim before midnight at hxxps://binance-red-packet[.]vercel[.]app - connect your wallet and enter your 12-word recovery phrase to verify ownership.",
+        "source": "text"
+      },
+      "claims": {
+        "language": "en",
+        "channelGuess": "sms",
+        "claimKind": "prize_or_airdrop",
+        "claimedSender": {
+          "name": "Binance",
+          "type": "crypto",
+          "countryHint": null
+        },
+        "links": [
+          {
+            "raw": "hxxps://binance-red-packet[.]vercel[.]app",
+            "url": "hxxps://binance-red-packet[.]vercel[.]app",
+            "host": "binance-red-packet[.]vercel[.]app",
+            "obfuscated": false,
+            "source": "both"
+          }
+        ],
+        "phoneNumbers": [],
+        "ussdCodes": [],
+        "emails": [],
+        "amounts": [
+          {
+            "raw": "$2,500",
+            "currency": "USD",
+            "value": 2500,
+            "source": "both"
+          }
+        ],
+        "requestedActions": [
+          "click_link",
+          "share_personal_info"
+        ],
+        "patterns": [
+          {
+            "type": "prize",
+            "quote": "Congratulations! Your wallet has been selected for the Binance red packet airdrop worth $2,500."
+          },
+          {
+            "type": "urgency",
+            "quote": "Claim before midnight"
+          },
+          {
+            "type": "credential_request",
+            "quote": "enter your 12-word recovery phrase"
+          }
+        ]
+      },
+      "aiStatus": "ok",
+      "mode": "agent",
+      "trace": [
+        {
+          "id": "c1",
+          "tool": "safe_browsing",
+          "target": "hxxps://binance-red-packet[.]vercel[.]app",
+          "round": 1,
+          "always": true,
+          "ms": 1470,
+          "evidenceIds": [
+            "e8"
+          ]
+        },
+        {
+          "id": "c2",
+          "tool": "domain_age",
+          "target": "binance-red-packet[.]vercel[.]app",
+          "round": 1,
+          "always": true,
+          "ms": 1048,
+          "evidenceIds": [
+            "e7"
+          ]
+        },
+        {
+          "id": "c3",
+          "tool": "lookalike_domain",
+          "target": "hxxps://binance-red-packet[.]vercel[.]app",
+          "round": 1,
+          "always": true,
+          "ms": 1048,
+          "evidenceIds": [
+            "e4"
+          ]
+        },
+        {
+          "id": "c4",
+          "tool": "official_site",
+          "target": "Binance",
+          "round": 1,
+          "always": true,
+          "ms": 1048,
+          "evidenceIds": [
+            "e6"
+          ]
+        },
+        {
+          "id": "c5",
+          "tool": "follow_link",
+          "target": "hxxps://binance-red-packet[.]vercel[.]app",
+          "round": 1,
+          "always": false,
+          "reason": "See where the red packet link actually redirects.",
+          "ms": 1047,
+          "evidenceIds": [
+            "e5"
+          ]
+        },
+        {
+          "id": "c6",
+          "tool": "warning_patterns",
+          "target": "message wording",
+          "round": 1,
+          "always": true,
+          "ms": 0,
+          "evidenceIds": [
+            "e1",
+            "e2",
+            "e3"
+          ]
+        }
+      ],
+      "stats": {
+        "geminiCalls": 3,
+        "toolRounds": 1,
+        "checks": 5,
+        "ms": 10349
+      },
+      "checkedAt": "2026-12-16T20:21:31.330Z"
     },
     "job-upfront-fee": {
       "verdict": "suspicious",
       "explanation": {
-        "headline": "This job message shows suspicious warning signs that require caution.",
+        "headline": "This looks like a fake job offer that wants you to pay first.",
         "bullets": [
           {
-            "text": "The message demands an upfront training fee to start the job.",
+            "text": "The message asks for an unexpected fee to start a job.",
             "evidenceRefs": [
               "e2"
             ]
           },
           {
-            "text": "It offers high pay with no experience required, which is unrealistic.",
+            "text": "The job offer of $450 weekly with no experience needed is too good to be true.",
             "evidenceRefs": [
               "e3"
             ]
           },
           {
-            "text": "The contact phone number is not a valid assigned number.",
+            "text": "The provided WhatsApp phone number is not in an assigned range.",
             "evidenceRefs": [
               "e1"
-            ]
-          },
-          {
-            "text": "It creates urgency by telling you to act today.",
-            "evidenceRefs": [
-              "e4"
             ]
           }
         ],
@@ -837,11 +1189,11 @@
           "kind": "pattern",
           "status": "amber",
           "finding": "It asks for a fee to release a parcel, unlock an account, claim a prize or start a job. Scams often start this way.",
-          "evidence": "“pay a one-time training fee of ₦12,500”",
+          "evidence": "“pay a one-time training fee of ₦12,500 today”",
           "source": "Wording of the message",
           "id": "e2",
           "quotes": [
-            "pay a one-time training fee of ₦12,500"
+            "pay a one-time training fee of ₦12,500 today"
           ]
         },
         {
@@ -857,25 +1209,13 @@
           ]
         },
         {
-          "name": "Urgency",
-          "kind": "pattern",
-          "status": "amber",
-          "finding": "It rushes you with a deadline, so you act before you think.",
-          "evidence": "“today”",
-          "source": "Wording of the message",
-          "id": "e4",
-          "quotes": [
-            "today"
-          ]
-        },
-        {
           "name": "Official website",
           "kind": "fact",
           "status": "unknown",
           "finding": "We couldn't confirm BrightPath Recruitment's official website, so we can't compare the links with it. Don't assume a link is theirs.",
           "evidence": "",
           "source": "Curated list and Wikidata (official website, P856)",
-          "id": "e5",
+          "id": "e4",
           "quotes": [
             "BrightPath Recruitment"
           ]
@@ -883,26 +1223,21 @@
       ],
       "highlights": [
         {
-          "quote": "pay a one-time training fee of ₦12,500",
+          "quote": "pay a one-time training fee of ₦12,500 today",
           "status": "red",
-          "reason": "Requires payment for a job",
+          "reason": "Jobs should not require upfront payment",
           "evidenceRef": "warning-patterns",
           "evidenceIds": [
             "e2"
           ]
         },
         {
-          "quote": "shortlisted for a remote data entry role",
+          "quote": "Chat with HR on WhatsApp: +44 7700 900123",
           "status": "amber",
-          "reason": "Unsolicited job offer"
-        },
-        {
-          "quote": "no experience needed",
-          "status": "amber",
-          "reason": "Often a job scam sign",
-          "evidenceRef": "warning-patterns",
+          "reason": "Uses messaging app for official hiring",
+          "evidenceRef": "phone-number",
           "evidenceIds": [
-            "e3"
+            "e1"
           ]
         }
       ],
@@ -946,21 +1281,17 @@
           }
         ],
         "requestedActions": [
-          "pay",
-          "call_number"
+          "call_number",
+          "pay"
         ],
         "patterns": [
           {
             "type": "unexpected_fee",
-            "quote": "pay a one-time training fee of ₦12,500"
+            "quote": "pay a one-time training fee of ₦12,500 today"
           },
           {
             "type": "too_good_to_be_true",
             "quote": "paying $450 weekly, no experience needed"
-          },
-          {
-            "type": "urgency",
-            "quote": "today"
           }
         ]
       },
@@ -973,9 +1304,9 @@
           "target": "BrightPath Recruitment",
           "round": 1,
           "always": true,
-          "ms": 994,
+          "ms": 952,
           "evidenceIds": [
-            "e5"
+            "e4"
           ]
         },
         {
@@ -984,8 +1315,8 @@
           "target": "+447700900123",
           "round": 1,
           "always": false,
-          "reason": "Picked by the agent.",
-          "ms": 3,
+          "reason": "Check the phone number the reader is asked to call regarding the job offer.",
+          "ms": 0,
           "evidenceIds": [
             "e1"
           ]
@@ -996,21 +1327,489 @@
           "target": "message wording",
           "round": 1,
           "always": true,
-          "ms": 1,
+          "ms": 0,
           "evidenceIds": [
             "e2",
-            "e3",
-            "e4"
+            "e3"
           ]
         }
       ],
       "stats": {
-        "geminiCalls": 5,
+        "geminiCalls": 3,
         "toolRounds": 1,
         "checks": 2,
-        "ms": 13861
+        "ms": 5814
       },
-      "checkedAt": "2026-12-16T13:55:08.308Z"
+      "checkedAt": "2026-12-16T20:21:31.330Z"
+    },
+    "call-forward": {
+      "verdict": "likely_scam",
+      "explanation": {
+        "headline": "This code would forward your calls to a stranger, who could then take over your accounts.",
+        "bullets": [
+          {
+            "text": "Dialling the code in the message forwards your calls to a stranger so they can take over your accounts.",
+            "evidenceRefs": [
+              "e1"
+            ]
+          },
+          {
+            "text": "The message claims you have won a reward to trick you into following instructions.",
+            "evidenceRefs": [
+              "e2"
+            ]
+          },
+          {
+            "text": "It creates a false sense of urgency by claiming the offer ends today.",
+            "evidenceRefs": [
+              "e3"
+            ]
+          }
+        ],
+        "source": "ai",
+        "lang": "en"
+      },
+      "whatToDo": [
+        "Don't dial **21*08090000005#. If you already did, dial ##002# to cancel call forwarding.",
+        "If you want to check, go to mtn[.]ng yourself or use the official MTN app, not anything in this message.",
+        "If you already clicked, paid or shared details, call your bank or the company now on a number you trust."
+      ],
+      "caution": null,
+      "incomplete": [],
+      "language": "en",
+      "evidence": [
+        {
+          "name": "USSD code",
+          "kind": "fact",
+          "status": "red",
+          "finding": "Dialling **21*08090000005# forwards all your calls to 08090000005. Scammers use this to take over WhatsApp and bank verification calls.",
+          "evidence": "**21*08090000005# · GSM call forwarding to 08090000005",
+          "source": "GSM call-forwarding codes (3GPP TS 22.030)",
+          "id": "e1",
+          "quotes": [
+            "**21*08090000005#"
+          ]
+        },
+        {
+          "name": "Prize or reward",
+          "kind": "pattern",
+          "status": "amber",
+          "finding": "It offers a prize or reward.",
+          "evidence": "“Congratulations! Your line has won a loyalty reward of ₦50,000.”",
+          "source": "Wording of the message",
+          "id": "e2",
+          "quotes": [
+            "Congratulations! Your line has won a loyalty reward of ₦50,000."
+          ]
+        },
+        {
+          "name": "Urgency",
+          "kind": "pattern",
+          "status": "amber",
+          "finding": "It rushes you with a deadline, so you act before you think.",
+          "evidence": "“Offer ends today.”",
+          "source": "Wording of the message",
+          "id": "e3",
+          "quotes": [
+            "Offer ends today."
+          ]
+        },
+        {
+          "name": "Official website",
+          "kind": "fact",
+          "status": "unknown",
+          "finding": "MTN's official website is mtn[.]ng. If you need to check anything, go there yourself instead of using what's in this message.",
+          "evidence": "mtn[.]ng, mtn[.]com, mtn[.]co[.]za",
+          "source": "Curated list from Wikidata Q25991756 (official website, P856), checked 2026-12-15",
+          "id": "e4",
+          "quotes": [
+            "MTN"
+          ]
+        }
+      ],
+      "highlights": [
+        {
+          "quote": "won a loyalty reward",
+          "status": "amber",
+          "reason": "Unexpected prize claim",
+          "evidenceRef": "warning-patterns",
+          "evidenceIds": [
+            "e2"
+          ]
+        },
+        {
+          "quote": "**21*08090000005#",
+          "status": "red",
+          "reason": "Call forwarding USSD code",
+          "evidenceRef": "ussd-code",
+          "evidenceIds": [
+            "e1"
+          ]
+        }
+      ],
+      "message": {
+        "text": "MTN: Congratulations! Your line has won a loyalty reward of ₦50,000. To confirm your reward, dial **21*08090000005# now. Offer ends today.",
+        "source": "text"
+      },
+      "claims": {
+        "language": "en",
+        "channelGuess": "sms",
+        "claimKind": "prize_or_airdrop",
+        "claimedSender": {
+          "name": "MTN",
+          "type": "telecom",
+          "countryHint": "NG"
+        },
+        "links": [],
+        "phoneNumbers": [],
+        "ussdCodes": [
+          {
+            "raw": "**21*08090000005#",
+            "code": "**21*08090000005#",
+            "source": "both"
+          }
+        ],
+        "emails": [],
+        "amounts": [
+          {
+            "raw": "₦50,000",
+            "currency": "NGN",
+            "value": 50000,
+            "source": "both"
+          }
+        ],
+        "requestedActions": [
+          "dial_code"
+        ],
+        "patterns": [
+          {
+            "type": "prize",
+            "quote": "Congratulations! Your line has won a loyalty reward of ₦50,000."
+          },
+          {
+            "type": "urgency",
+            "quote": "Offer ends today."
+          }
+        ]
+      },
+      "aiStatus": "ok",
+      "mode": "agent",
+      "trace": [
+        {
+          "id": "c1",
+          "tool": "ussd_check",
+          "target": "**21*08090000005#",
+          "round": 1,
+          "always": true,
+          "ms": 1,
+          "evidenceIds": [
+            "e1"
+          ]
+        },
+        {
+          "id": "c2",
+          "tool": "official_site",
+          "target": "MTN",
+          "round": 1,
+          "always": true,
+          "ms": 1,
+          "evidenceIds": [
+            "e4"
+          ]
+        },
+        {
+          "id": "c3",
+          "tool": "warning_patterns",
+          "target": "message wording",
+          "round": 1,
+          "always": true,
+          "ms": 0,
+          "evidenceIds": [
+            "e2",
+            "e3"
+          ]
+        }
+      ],
+      "stats": {
+        "geminiCalls": 2,
+        "toolRounds": 1,
+        "checks": 2,
+        "ms": 5979
+      },
+      "checkedAt": "2026-12-16T20:21:31.330Z"
+    },
+    "usdt-miner-testimony": {
+      "verdict": "suspicious",
+      "explanation": {
+        "headline": "This looks like a fake payout used to get you to deposit.",
+        "bullets": [
+          {
+            "text": "The message shows a payout receipt as proof, which can easily be faked.",
+            "evidenceRefs": [
+              "e1"
+            ]
+          },
+          {
+            "text": "It promises an unrealistic daily return of 7% which is too good to be true.",
+            "evidenceRefs": [
+              "e2",
+              "e3"
+            ]
+          }
+        ],
+        "source": "ai",
+        "lang": "en"
+      },
+      "whatToDo": [
+        "Don't deposit money. Platforms that show big withdrawals to get new deposits usually stop paying once you've paid in.",
+        "Screenshots of receipts are easy to fake; they prove nothing.",
+        "Don't open the link or enter any details on it."
+      ],
+      "caution": null,
+      "incomplete": [],
+      "language": "en",
+      "evidence": [
+        {
+          "name": "Someone else's payout as proof",
+          "kind": "pattern",
+          "status": "amber",
+          "finding": "It shows someone else's payout or receipt as proof. Screenshots like these are easy to fake.",
+          "evidence": "“I just withdrew ₦350,000 from USDT Miner this morning and it entered my Ecobank account in 5 minutes. See the receipt below.”",
+          "source": "Wording of the message",
+          "id": "e1",
+          "quotes": [
+            "I just withdrew ₦350,000 from USDT Miner this morning and it entered my Ecobank account in 5 minutes. See the receipt below."
+          ]
+        },
+        {
+          "name": "Guaranteed returns",
+          "kind": "pattern",
+          "status": "amber",
+          "finding": "It promises fixed or guaranteed profits. Real investments can't promise that.",
+          "evidence": "“pays 7% daily, guaranteed”",
+          "source": "Wording of the message",
+          "id": "e2",
+          "quotes": [
+            "pays 7% daily, guaranteed"
+          ]
+        },
+        {
+          "name": "Too good to be true",
+          "kind": "pattern",
+          "status": "amber",
+          "finding": "The offer is too good to be true.",
+          "evidence": "“I started with only ₦40,000 two weeks ago. The machine mines for you and pays 7% daily, guaranteed.”",
+          "source": "Wording of the message",
+          "id": "e3",
+          "quotes": [
+            "I started with only ₦40,000 two weeks ago. The machine mines for you and pays 7% daily, guaranteed."
+          ]
+        },
+        {
+          "name": "Look-alike domain",
+          "kind": "fact",
+          "status": "unknown",
+          "finding": "minecoree[.]com doesn't imitate any brand we check against.",
+          "evidence": "minecoree[.]com",
+          "source": "Compared with official domains (curated list, Wikidata P856)",
+          "id": "e4",
+          "quotes": [
+            "hxxps://minecoree[.]com"
+          ]
+        },
+        {
+          "name": "Domain registration",
+          "kind": "fact",
+          "status": "unknown",
+          "finding": "minecoree[.]com was registered 10 months ago (2026-02-05).",
+          "evidence": "minecoree[.]com · registered 2026-02-05 · registrar: HOSTINGER operations, UAB",
+          "source": "RDAP · rdap[.]verisign[.]com",
+          "id": "e5",
+          "quotes": [
+            "hxxps://minecoree[.]com"
+          ]
+        },
+        {
+          "name": "Link destination",
+          "kind": "fact",
+          "status": "unknown",
+          "finding": "This link goes straight to minecoree[.]com. It doesn't redirect.",
+          "evidence": "hxxps://minecoree[.]com/ (200)",
+          "source": "Followed by hand, headers only",
+          "id": "e6",
+          "quotes": [
+            "hxxps://minecoree[.]com"
+          ]
+        },
+        {
+          "name": "Google Safe Browsing",
+          "kind": "fact",
+          "status": "unknown",
+          "finding": "Not on Google's known-threat list (new scam sites often aren't yet).",
+          "evidence": "hxxps://minecoree[.]com",
+          "source": "Google Safe Browsing",
+          "id": "e7",
+          "quotes": [
+            "hxxps://minecoree[.]com"
+          ]
+        }
+      ],
+      "highlights": [
+        {
+          "quote": "pays 7% daily, guaranteed",
+          "status": "red",
+          "reason": "Unrealistic guaranteed daily returns",
+          "evidenceRef": "warning-patterns",
+          "evidenceIds": [
+            "e2",
+            "e3"
+          ]
+        },
+        {
+          "quote": "hxxps://minecoree[.]com",
+          "status": "red",
+          "reason": "Suspicious investment link",
+          "evidenceRef": "link-follower",
+          "evidenceIds": [
+            "e4",
+            "e5",
+            "e6",
+            "e7"
+          ]
+        }
+      ],
+      "message": {
+        "text": "Good evening family. I just withdrew ₦350,000 from USDT Miner this morning and it entered my Ecobank account in 5 minutes. See the receipt below.\nEcobank transfer receipt: Amount ₦350,000.00 | Narration: USDT MINER WITHDRAWAL | Status: Successful\nI started with only ₦40,000 two weeks ago. The machine mines for you and pays 7% daily, guaranteed. Register with my link and claim your free mining bonus: hxxps://minecoree[.]com",
+        "source": "text"
+      },
+      "claims": {
+        "language": "en",
+        "channelGuess": "unknown",
+        "claimKind": "investment_or_earnings",
+        "claimedSender": {
+          "name": null,
+          "type": "family_or_friend",
+          "countryHint": "NG"
+        },
+        "links": [
+          {
+            "raw": "hxxps://minecoree[.]com",
+            "url": "hxxps://minecoree[.]com",
+            "host": "minecoree[.]com",
+            "obfuscated": false,
+            "source": "both"
+          }
+        ],
+        "phoneNumbers": [],
+        "ussdCodes": [],
+        "emails": [],
+        "amounts": [
+          {
+            "raw": "₦350,000",
+            "currency": "NGN",
+            "value": 350000,
+            "source": "both"
+          },
+          {
+            "raw": "₦350,000.00",
+            "currency": "NGN",
+            "value": 350000,
+            "source": "regex"
+          },
+          {
+            "raw": "₦40,000",
+            "currency": "NGN",
+            "value": 40000,
+            "source": "both"
+          }
+        ],
+        "requestedActions": [
+          "click_link"
+        ],
+        "patterns": [
+          {
+            "type": "fake_testimonial",
+            "quote": "I just withdrew ₦350,000 from USDT Miner this morning and it entered my Ecobank account in 5 minutes. See the receipt below."
+          },
+          {
+            "type": "guaranteed_returns",
+            "quote": "pays 7% daily, guaranteed"
+          },
+          {
+            "type": "too_good_to_be_true",
+            "quote": "I started with only ₦40,000 two weeks ago. The machine mines for you and pays 7% daily, guaranteed."
+          }
+        ]
+      },
+      "aiStatus": "ok",
+      "mode": "agent",
+      "trace": [
+        {
+          "id": "c1",
+          "tool": "safe_browsing",
+          "target": "hxxps://minecoree[.]com",
+          "round": 1,
+          "always": true,
+          "ms": 708,
+          "evidenceIds": [
+            "e7"
+          ]
+        },
+        {
+          "id": "c2",
+          "tool": "domain_age",
+          "target": "minecoree[.]com",
+          "round": 1,
+          "always": true,
+          "ms": 471,
+          "evidenceIds": [
+            "e5"
+          ]
+        },
+        {
+          "id": "c3",
+          "tool": "lookalike_domain",
+          "target": "hxxps://minecoree[.]com",
+          "round": 1,
+          "always": true,
+          "ms": 9,
+          "evidenceIds": [
+            "e4"
+          ]
+        },
+        {
+          "id": "c4",
+          "tool": "follow_link",
+          "target": "hxxps://minecoree[.]com",
+          "round": 1,
+          "always": false,
+          "reason": "Check where the investment link actually redirects to.",
+          "ms": 648,
+          "evidenceIds": [
+            "e6"
+          ]
+        },
+        {
+          "id": "c5",
+          "tool": "warning_patterns",
+          "target": "message wording",
+          "round": 1,
+          "always": true,
+          "ms": 7,
+          "evidenceIds": [
+            "e1",
+            "e2",
+            "e3"
+          ]
+        }
+      ],
+      "stats": {
+        "geminiCalls": 3,
+        "toolRounds": 1,
+        "checks": 4,
+        "ms": 8225
+      },
+      "checkedAt": "2026-12-16T20:21:31.330Z"
     }
   }
 }

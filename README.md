@@ -23,7 +23,7 @@ Every card says whether it is a **verified fact** (checked against an outside so
 
 Messages are processed in memory and never stored or logged.
 
-> **Status: Phase 4.** How a check works:
+> **Status: Phase 4.5.** How a check works:
 > 1. Gemini reads the message.
 > 2. An AI agent (Gemini function calling) picks which checks to run, each with a reason. Some
 >    checks always run, whatever it picks. If a redirect reveals a new site, it gets one follow-up
@@ -73,7 +73,11 @@ The live scripts read `.env.local` and use your daily quota. Each Gemini request
 (Pacific time, when the free-tier quota resets) in `.cache/gemini-usage.json`, and the dev server logs
 `[gemini] <day> PT: <model> #n (all models today: N)`. Counts only, never message content.
 
-Pages: `/` (checker) and `/styleguide` (every token and component).
+Pages: `/` (checker, the five steps, scam guide teaser, Telegram, FAQ preview), `/how-it-works`
+(the agent loop, the eight checks, the five verdicts), `/scams` (eight scams; "Try this example"
+opens `/?example=<id>` and replays its stored result), `/faq`, `/privacy`, `/about` and
+`/styleguide` (every token and component). Screenshots of every page at 375 and 1440 px, and two
+10-second recordings of a check, are in [docs/screens/](docs/screens/).
 API: `GET /api/health` returns `{ "ok": true }`. `POST /api/telegram` is the bot's webhook (401
 without Telegram's secret header). `POST /api/check` accepts JSON `{ "text": "..." }`
 or multipart form data with `text` and/or `image` (PNG, JPEG, WebP or GIF, up to 4 MB; the web app
@@ -159,7 +163,7 @@ app/                 pages, layout, 404/error pages, metadata images, globals.cs
 app/brand-assets/    dev-only pages the asset renderer screenshots (404 in production)
 components/ui/       Button, Chip/Tag, Card, Eyebrow, EvidenceRow, VerdictBanner, MarkedText, ...
 components/checker/  paste form (streaming), result view, agent checklist + trace, "what this message claims" panel
-components/site/     nav, footer, landing sections (how it works, Telegram, honest limits)
+components/site/     announcement bar, nav (+ mobile sheet), footer, FAQ accordion, scam guide; home/: landing sections
 lib/brand.ts         product name and tagline (rename here)
 lib/extract/         message reading: regex pre-pass, Gemini call + prompt, schema, merge
 lib/tools/           one file per verification tool, the shared ToolResult type, checks.ts (runs them)
@@ -168,14 +172,16 @@ lib/official/        official-site lookup (curated list, Wikidata P856)
 lib/demo/            demo links (defanged on disk), stored snapshot
 lib/agent/           the agent: tool declarations, guardrails, executor, prompts, explanation checks, runCheck
 lib/verdict/         the verdict rules (pure code) and the server's own wording (English, Pidgin)
-lib/check/           request validation, response + event types, stream view, example chips + stored results
+lib/check/           request validation, response + event types, stream view, choreography, examples + stored results
+lib/content/         scam guide, FAQ (and its structured data), the eight checks
+lib/share/           "Warn someone" share image content (labels only, never message text)
 lib/image/           in-browser screenshot downscaling
 lib/telegram/        the bot: Bot API client, update handler, HTML result format
 lib/rate-limit.ts    per-person limit (in memory, hashed keys); lib/site.ts: site URL, bot username
 data/                official-sites.json (curated), test-messages.json, examples-cache.json, demo/
 scripts/             opt-in live scripts (evals, example cache, demo snapshot, model list), bot:dev, webhook, asset renderer
 tests/               Vitest (Gemini and network mocked)
-docs/DECISIONS.md    decisions and measurements; docs/telegram.md: the bot
+docs/DECISIONS.md    decisions and measurements; docs/telegram.md: the bot; docs/screens/: screenshots
 ```
 
 Contributor and AI-assistant rules are in [CLAUDE.md](CLAUDE.md).

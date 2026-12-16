@@ -11,6 +11,13 @@ export interface Mark {
   evidenceIds?: string[];
   /** The phrase you jumped to from an evidence row. */
   active?: boolean;
+  /**
+   * false while the check streams and no evidence about this phrase has arrived yet: the phrase
+   * is shown plain, then lights up in its colour (lib/check/choreo.ts). Default true.
+   */
+  lit?: boolean;
+  /** Play the short light-up pulse (only while the check streams in). */
+  pulse?: boolean;
 }
 
 export type Segment = { text: string; mark?: Mark };

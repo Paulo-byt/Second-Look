@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ArrowRight, ImagePlus } from "lucide-react";
 import type { ReactNode } from "react";
 import { SiteFooter } from "@/components/site/SiteFooter";
-import { SiteNav } from "@/components/site/SiteNav";
+import { SiteHeader } from "@/components/site/SiteHeader";
 import {
   Button,
   Card,
@@ -62,7 +62,7 @@ function Specimen({ label, children }: { label: string; children: ReactNode }) {
 export default function StyleguidePage() {
   return (
     <>
-      <SiteNav />
+      <SiteHeader />
       <main id="main" className="mx-auto w-full max-w-page px-5 pb-8 sm:px-8">
         <header className="pt-10 pb-14 sm:pt-16 sm:pb-20">
           <Eyebrow variant="pill">Design system</Eyebrow>

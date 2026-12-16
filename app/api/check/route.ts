@@ -1,6 +1,6 @@
 import { defaultCheckDeps, runCheck } from "@/lib/agent";
 import { cachedExample } from "@/lib/check/example-cache";
-import { replayDelay, replayEvents } from "@/lib/check/replay";
+import { replayEvents, replaySchedule } from "@/lib/check/replay";
 import type { CheckError, CheckEvent } from "@/lib/check/types";
 import { webLimiter } from "@/lib/check/rate";
 import { parseCheckRequest } from "@/lib/check/validate";
@@ -63,8 +63,10 @@ export async function POST(request: Request) {
       };
       try {
         if (cached) {
-          for (const event of replayEvents(cached)) {
-            await new Promise((r) => setTimeout(r, replayDelay(event)));
+          const events = replayEvents(cached);
+          const delays = replaySchedule(events);
+          for (const [i, event] of events.entries()) {
+            if (delays[i]) await new Promise((r) => setTimeout(r, delays[i]));
             send(event);
           }
         } else {
