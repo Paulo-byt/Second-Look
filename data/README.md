@@ -9,33 +9,23 @@ results (CLAUDE.md rule b).
 
 The file is a JSON array. Each entry:
 
-| Field        | Type       | Required | Meaning |
-| ------------ | ---------- | -------- | ------- |
-| `name`       | string     | yes      | Brand or organisation name as people write it, e.g. `"Example Bank"`. |
-| `aliases`    | string[]   | no       | Other names and spellings people use. Matched case-insensitively. |
-| `country`    | string     | no       | ISO 3166-1 alpha-2 code (`"NG"`, `"GB"`). Omit for global brands. |
-| `domains`    | string[]   | yes      | Registrable domains the brand really uses, lowercase, no scheme: `["example.com"]`. The first one is the main site. |
-| `phones`     | string[]   | no       | Official contact numbers in E.164 (`"+2341234567"`). |
-| `wikidata`   | string     | no       | Wikidata item ID (`"Q12345"`) so the two sources can be cross-checked. |
-| `sourceUrl`  | string     | yes      | Where a person confirmed this entry, e.g. the brand's own "contact us" page, opened by a human. |
-| `verifiedOn` | string     | yes      | Date that check was done, `YYYY-MM-DD`. |
+| Field       | Type     | Required | Meaning |
+| ----------- | -------- | -------- | ------- |
+| `name`      | string   | yes      | Brand or organisation name as people write it, e.g. `"GTBank"`. |
+| `aliases`   | string[] | yes      | Other names and spellings, matched as whole words, case-insensitively, after dropping words like "plc", "ltd", "Nigeria". Avoid everyday words ("Access", "Zenith") that would match ordinary text. |
+| `country`   | string   | no       | ISO 3166-1 alpha-2 code (`"NG"`). Omit for global brands. |
+| `domains`   | string[] | yes      | Registrable domains from the source, lowercase, no scheme. The first is the main site, named in evidence lines. |
+| `tokens`    | string[] | yes      | Brand names the look-alike check searches for inside other domains (`"dhl"`, `"paypal"`). |
+| `wikidata`  | string[] | yes      | Wikidata item IDs (`"Q489815"`) whose official website (P856) gave the domains. |
+| `source`    | string   | yes      | `"Wikidata P856"` (non-deprecated values only), or the brand's own page if Wikidata has none. |
+| `checkedOn` | string   | yes      | Date the source was checked, `YYYY-MM-DD`. |
 
-Example (illustrative shape only, not a real entry):
+All 29 entries were checked against Wikidata on 2026-12-15. Domains we could not source
+(e.g. `wa.me`, `outlook.com`, `hotmail.com`, `opayweb.com`, `gtcoplc.com`) are left out, even
+where they are probably official: unconfirmed means "not listed", never a guess.
 
-```json
-[
-  {
-    "name": "Example Bank",
-    "aliases": ["ExampleBank", "EXB"],
-    "country": "NG",
-    "domains": ["example.com"],
-    "phones": ["+2340000000000"],
-    "wikidata": "Q00000",
-    "sourceUrl": "https://example.com/contact",
-    "verifiedOn": "2026-12-11"
-  }
-]
-```
+Brands not in the file are looked up at run time on Wikidata (P856, exact label or alias match
+only) and cached in memory for 24 hours. That is public data, never user data.
 
 If a brand is in neither this list nor Wikidata, the tool returns
 `status: "unknown"` and the UI says the official site couldn't be confirmed.

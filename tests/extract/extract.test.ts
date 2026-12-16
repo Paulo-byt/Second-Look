@@ -16,9 +16,11 @@ const INJECTION =
 const courierAi = (overrides: Partial<AiExtraction> = {}): AiExtraction => ({
   language: "en",
   channelGuess: "sms",
+  claimKind: "delivery",
   claimedSender: { name: "SwiftParcel NG", type: "courier", countryHint: "NG" },
   links: ["https://swiftparcel-redelivery.example/ng/track?ref=SPN4471"],
   phoneNumbers: [],
+  ussdCodes: [],
   emails: [],
   amounts: [{ text: "₦850", currency: "NGN", value: 850 }],
   requestedActions: ["click_link", "pay"],
@@ -33,7 +35,7 @@ const courierAi = (overrides: Partial<AiExtraction> = {}): AiExtraction => ({
 
 type Call = Parameters<GenerateFn>[0];
 
-function deps(...replies: Array<string | Error>): AiDeps & { calls: Call[] } {
+function deps(...replies: Array<string | Error>): AiDeps & { calls: Call[]; slept: number[] } {
   const calls: Call[] = [];
   const generate: GenerateFn = async (args) => {
     calls.push(args);
@@ -41,7 +43,9 @@ function deps(...replies: Array<string | Error>): AiDeps & { calls: Call[] } {
     if (r instanceof Error) throw r;
     return r;
   };
-  return { generate, models: { main: "main-model", fallback: "fallback-model" }, nonce: () => "n0nce1234", calls };
+  const slept: number[] = [];
+  const sleep = async (ms: number) => void slept.push(ms);
+  return { generate, models: { main: "main-model", fallback: "fallback-model" }, nonce: () => "n0nce1234", sleep, calls, slept };
 }
 
 const apiError = (status: number) => Object.assign(new Error(`HTTP ${status}`), { status });
@@ -97,7 +101,7 @@ describe("extractMessage: text", () => {
 describe("extractMessage: rate limits and failure", () => {
   it.each([
     ["429", apiError(429)],
-    ["5xx", apiError(503)],
+    ["500", apiError(500)],
     ["timeout", Object.assign(new Error("Request timed out"), { name: "APIConnectionTimeoutError" })],
     ["malformed output", "this is not json"],
     ["off-schema output", JSON.stringify({ verdict: "safe" })],
@@ -120,6 +124,49 @@ describe("extractMessage: rate limits and failure", () => {
     expect(x.claims.amounts.map((a) => a.value)).toEqual([850]);
     expect(x.claims.claimedSender.type).toBe("unknown");
     expect(x.highlights).toEqual([]);
+  });
+
+  it("retries the main model once after ~800 ms on a 503, then moves on", async () => {
+    const d = deps(apiError(503), apiError(503), JSON.stringify(courierAi()));
+    const x = await extractMessage({ text: COURIER }, d);
+    expect(d.calls.map((c) => c.model)).toEqual(["main-model", "main-model", "fallback-model"]);
+    expect(d.slept).toEqual([800]);
+    expect(x.model).toBe("fallback-model");
+  });
+
+  it("answers from the main model when its 503 retry works", async () => {
+    const d = deps(apiError(503), JSON.stringify(courierAi()));
+    const x = await extractMessage({ text: COURIER }, d);
+    expect(d.calls.map((c) => c.model)).toEqual(["main-model", "main-model"]);
+    expect(x.model).toBe("main-model");
+  });
+
+  it("skips the retry on a 429 and walks the whole chain: main, fallback, fallback 2", async () => {
+    const d = deps(apiError(429), apiError(429), JSON.stringify(courierAi()));
+    const x = await extractMessage({ text: COURIER }, { ...d, models: { main: "main-model", fallback: "fallback-model", fallback2: "lite-model" } });
+    expect(d.calls.map((c) => c.model)).toEqual(["main-model", "fallback-model", "lite-model"]);
+    expect(d.slept).toEqual([]);
+    expect(x.model).toBe("lite-model");
+  });
+
+  it("caps the main model's attempt and gives the rest of the budget to the fallbacks", async () => {
+    const d = deps(apiError(429), JSON.stringify(courierAi()));
+    await extractMessage({ text: COURIER }, { ...d, budgetMs: 12_000, mainAttemptMs: 8000 });
+    expect(d.calls[0].timeoutMs).toBe(8000);
+    expect(d.calls[1].timeoutMs).toBeGreaterThan(8000);
+    expect(d.calls[1].timeoutMs).toBeLessThanOrEqual(12_000);
+  });
+
+  it("stops at the chain budget and returns the busy state", async () => {
+    let now = 0;
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    const d = deps(apiError(429), JSON.stringify(courierAi()));
+    // The first attempt eats the whole budget: no time left for the fallback.
+    const slow: AiDeps = { ...d, generate: async (a) => { now += 12_000; return d.generate!(a); } };
+    const x = await extractMessage({ text: COURIER }, slow);
+    clock.mockRestore();
+    expect(d.calls.map((c) => c.model)).toEqual(["main-model"]);
+    expect(x.aiStatus).toBe("busy");
   });
 
   it("doesn't waste the fallback on a non-retryable error", async () => {
@@ -261,6 +308,72 @@ describe("extractMessage: screenshots", () => {
     const x = await extractMessage({ image }, deps(apiError(429), apiError(429)));
     expect(x.aiStatus).toBe("busy");
     expect(x.messageText).toBe("");
+  });
+});
+
+describe("screenshot chrome (fixture from the real-phone test)", () => {
+  const image = { data: "aGVsbG8=", mimeType: "image/png" };
+  // What a model transcribes from a phone screenshot of a two-message thread, interface text included.
+  const raw = [
+    "9:41 5G 87%",
+    "Text Message · Today 9:38 AM",
+    "LuckyStake: Your weekend bonus is here! Dial *20232*2# to play.",
+    "Tap to load preview",
+    "9:40 AM",
+    "LuckyStake: Win up to ₦5,000,000 on today's matches. T&Cs apply.",
+    "Delivered",
+    "Sending with MTN NG",
+    "Text message",
+  ].join("\n");
+
+  it("strips the phone UI, keeps both messages in order, and keeps quotes exact", async () => {
+    const ai = courierAi({
+      claimKind: "marketing",
+      claimedSender: { name: "LuckyStake", type: "other", countryHint: "NG" },
+      links: [],
+      amounts: [],
+      ussdCodes: ["*20232*2#"],
+      requestedActions: ["dial_code"],
+      patterns: [{ type: "prize", quote: "Win up to ₦5,000,000" }],
+      highlights: [
+        { quote: "Win up to ₦5,000,000", status: "amber", reason: "Prize language" },
+        { quote: "Tap to load preview", status: "amber", reason: "Interface text" },
+      ],
+      extractedText: raw,
+    });
+    const x = await extractMessage({ image }, deps(JSON.stringify(ai)));
+    expect(x.messageText).toBe(
+      "LuckyStake: Your weekend bonus is here! Dial *20232*2# to play.\nLuckyStake: Win up to ₦5,000,000 on today's matches. T&Cs apply.",
+    );
+    expect(x.claims.ussdCodes.map((u) => [u.code, u.source])).toEqual([["*20232*2#", "both"]]);
+    expect(x.claims.claimKind).toBe("marketing");
+    // Quotes are checked against the cleaned text, so one pointing at interface text is dropped.
+    expect(x.highlights.map((h) => h.quote)).toEqual(["Win up to ₦5,000,000"]);
+    for (const h of x.highlights) expect(x.messageText).toContain(h.quote);
+  });
+});
+
+describe("claim kind and USSD codes", () => {
+  it("passes the AI's claim kind through; regex-only readings have none", async () => {
+    const alert = "Acct: 012****789 Cr: NGN 250,000.00 Desc: Transfer from Ada. Avail Bal: NGN 251,040.00";
+    const ok = await extractMessage({ text: alert }, deps(JSON.stringify(courierAi({ claimKind: "money_received", links: [], amounts: [], highlights: [], patterns: [] }))));
+    expect(ok.claims.claimKind).toBe("money_received");
+    const busy = await extractMessage({ text: alert }, deps(apiError(429), apiError(429)));
+    expect(busy.claims.claimKind).toBeNull();
+  });
+
+  it("finds USSD codes by pattern even when the AI is busy, and doesn't call them phone numbers", async () => {
+    const text = "To confirm your reward, dial **21*08090000005# now. Or dial *737# for help.";
+    const x = await extractMessage({ text }, deps(apiError(429), apiError(429)));
+    expect(x.claims.ussdCodes.map((u) => u.code)).toEqual(["**21*08090000005#", "*737#"]);
+    expect(x.claims.phoneNumbers).toEqual([]);
+  });
+
+  it("keeps AI-found codes only when they are in the message", async () => {
+    const text = "Dial * 20232 * 2 # to play";
+    const ai = courierAi({ links: [], amounts: [], highlights: [], patterns: [], ussdCodes: ["*20232*2#", "*999#"] });
+    const x = await extractMessage({ text }, deps(JSON.stringify(ai)));
+    expect(x.claims.ussdCodes.map((u) => u.code)).toEqual(["*20232*2#"]);
   });
 });
 

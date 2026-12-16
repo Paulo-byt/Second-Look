@@ -1,39 +1,84 @@
-import { CircleDashed, Info } from "lucide-react";
+import { Info } from "lucide-react";
 import type { CSSProperties } from "react";
 import type { CheckResponse } from "@/lib/check/types";
 import { brand } from "@/lib/brand";
-import { tools } from "@/lib/tools";
-import { Card, MarkedText, Skeleton, StatusDot, Tag } from "@/components/ui";
+import { SAFE_BROWSING_ADVISORY_URL, SAFE_BROWSING_SOURCE } from "@/lib/tools/attribution";
+import type { ToolResult } from "@/lib/tools/types";
+import { Card, EvidenceRow, MarkedText, Skeleton, StatusDot, Tag } from "@/components/ui";
 import { ClaimsPanel } from "./ClaimsPanel";
 
 const rise = (i: number): CSSProperties => ({ animationDelay: `${i * 80}ms` });
 
-const CHECKS = Object.values(tools).map((t) => t.meta);
-
-/** Shown while the checks (Phase 2/3) don't exist yet. Clearly a placeholder: no fake evidence. */
-function ChecksComingNext({ style }: { style?: CSSProperties }) {
+/** The verdict isn't built yet (Phase 3). Clearly a placeholder: no invented verdict. */
+function VerdictPlaceholder({ style }: { style?: CSSProperties }) {
   return (
-    <Card as="section" aria-labelledby="checks-heading" variant="inset" className="animate-rise p-5 sm:p-7 [grid-area:checks]" style={style}>
+    <Card as="section" aria-labelledby="verdict-heading" variant="inset" className="animate-rise p-5 sm:p-6" style={style}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="checks-heading" className="text-[1.375rem] font-semibold tracking-heading">
-          Verdict and evidence
+        <h2 id="verdict-heading" className="text-[1.375rem] font-semibold tracking-heading">
+          Verdict
         </h2>
-        <Tag tone="outline">Checks come next</Tag>
+        <Tag tone="outline">Comes next</Tag>
       </div>
       <p className="mt-3 text-base text-muted">
-        Next, {brand.name} will check these claims against outside sources, then give a verdict and what to do. These
-        checks aren&apos;t connected yet, so there&apos;s no verdict.
+        {brand.name} doesn&apos;t give a verdict yet. Read the evidence below: red rows are the strongest signs, and a
+        verified fact was checked against an outside source.
       </p>
-      <ul className="mt-5 grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
-        {CHECKS.map((c) => (
-          <li key={c.id} className="flex items-center gap-2.5 text-base text-text-2">
-            <CircleDashed aria-hidden className="size-4 shrink-0 text-subtle" />
-            {c.name}
-            <span className="sr-only">: not run yet</span>
-          </li>
-        ))}
-      </ul>
     </Card>
+  );
+}
+
+function count(rows: ToolResult[], kind: ToolResult["kind"]): number {
+  return rows.filter((r) => r.kind === kind).length;
+}
+
+/** Real tool results, strongest first, staggered in. */
+function EvidenceSection({ evidence, aiOk, style }: { evidence: ToolResult[]; aiOk: boolean; style?: CSSProperties }) {
+  const facts = count(evidence, "fact");
+  const patterns = count(evidence, "pattern");
+  const usesSafeBrowsing = evidence.some((r) => r.source === SAFE_BROWSING_SOURCE);
+
+  return (
+    <section aria-labelledby="evidence-heading" className="animate-rise" style={style}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-1">
+        <h2 id="evidence-heading" className="text-[1.375rem] font-semibold tracking-heading">
+          Evidence
+        </h2>
+        {evidence.length > 0 && (
+          <p className="font-mono text-label uppercase text-subtle">
+            {facts} verified fact{facts === 1 ? "" : "s"} · {patterns} warning pattern{patterns === 1 ? "" : "s"}
+          </p>
+        )}
+      </div>
+
+      {evidence.length > 0 ? (
+        <ol className="mt-4 space-y-3">
+          {evidence.map((r, i) => (
+            <li key={`${r.name}-${r.finding}`}>
+              <EvidenceRow result={r} index={i} />
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="mt-4 rounded-card border border-hairline bg-surface px-4 py-4 text-base text-muted sm:px-5">
+          There was nothing to check: no links, phone numbers, codes{aiOk ? " or warning signs" : ""} in this message.
+        </p>
+      )}
+
+      {usesSafeBrowsing && (
+        <p className="mt-4 px-1 text-[0.875rem] text-subtle">
+          Advisory provided by Google.{" "}
+          <a
+            href={SAFE_BROWSING_ADVISORY_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-muted underline decoration-border-strong underline-offset-4 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
+          >
+            How Safe Browsing works
+          </a>
+          . Google works to keep this list accurate, but it can&apos;t promise it is complete or always up to date.
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -58,7 +103,7 @@ const SOURCE_LABEL = {
   "text+screenshot": "Your text and screenshot",
 } as const;
 
-/** Phase 1 result: the marked-up message and what it claims. */
+/** The marked-up message, what it claims, the evidence, and (Phase 3) the verdict. */
 export function ResultView({ result }: { result: CheckResponse }) {
   const marks = result.highlights.map((h) => ({ quote: h.quote, tone: h.status, label: h.reason }));
   const aiOk = result.aiStatus === "ok";
@@ -108,10 +153,13 @@ export function ResultView({ result }: { result: CheckResponse }) {
 
         <ClaimsPanel claims={result.claims} aiOk={aiOk} className="animate-rise [grid-area:claims]" style={rise(1)} />
 
-        <ChecksComingNext style={rise(2)} />
+        <div className="space-y-5 sm:space-y-6 [grid-area:checks]">
+          <VerdictPlaceholder style={rise(2)} />
+          <EvidenceSection evidence={result.evidence} aiOk={aiOk} style={rise(3)} />
+        </div>
       </div>
 
-      <p className="flex animate-rise items-start gap-3 px-1 pt-2 text-base text-muted" style={rise(3)}>
+      <p className="flex animate-rise items-start gap-3 px-1 pt-2 text-base text-muted" style={rise(4)}>
         <Info aria-hidden className="mt-1 size-4 shrink-0 text-subtle" />
         <span>
           {brand.name} checks what it can and shows you the evidence, but no checker catches every scam. If something
@@ -146,6 +194,21 @@ export function ResultSkeleton({ slow }: { slow: boolean }) {
             </div>
           ))}
         </Card>
+        <div className="space-y-3">
+          <Skeleton className="mb-4 h-5 w-32 rounded-full" />
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="rounded-card border border-hairline bg-surface p-4 sm:p-5">
+              <div className="flex gap-3.5">
+                <Skeleton className="mt-1 size-2.5 shrink-0 rounded-full" />
+                <div className="min-w-0 flex-1">
+                  <Skeleton className="h-3 w-40 rounded-full" />
+                  <Skeleton className="mt-3.5 h-4 w-11/12 rounded-full" />
+                  <Skeleton className="mt-3 h-9 w-full rounded-control" />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SAMPLE_MESSAGE, SPECIMEN } from "@/lib/check/specimen";
-import { tools } from "@/lib/tools";
+import { TOOL_METAS } from "@/lib/tools/metas";
 import { isToolResult, toolResult, TOOL_KINDS, TOOL_STATUSES, type ToolResult } from "@/lib/tools/types";
 
 const valid: ToolResult = {
@@ -43,18 +43,20 @@ describe("ToolResult contract", () => {
   });
 });
 
-describe("tool stubs", () => {
-  it.each(Object.entries(tools))("%s returns a valid, honest 'unknown' result", async (_id, tool) => {
-    const result = await tool.run({} as never);
-    expect(isToolResult(result)).toBe(true);
-    expect(result.status).toBe("unknown");
-    expect(result.evidence).toBe("");
-    expect(result.kind).toBe(tool.meta.kind);
+describe("tool list", () => {
+  it("has eight tools with unique ids and names", () => {
+    expect(TOOL_METAS).toHaveLength(8);
+    expect(new Set(TOOL_METAS.map((m) => m.id)).size).toBe(8);
+    expect(new Set(TOOL_METAS.map((m) => m.name)).size).toBe(8);
   });
 
-  it("has unique tool ids", () => {
-    const ids = Object.values(tools).map((t) => t.meta.id);
-    expect(new Set(ids).size).toBe(ids.length);
+  it("labels warning patterns as patterns, never as facts", () => {
+    expect(TOOL_METAS.find((m) => m.id === "warning-patterns")?.kind).toBe("pattern");
+  });
+
+  it("keeps checkedAt when it is a date, and rejects one that isn't", () => {
+    expect(toolResult({ ...valid, checkedAt: "2026-12-15T22:40:11Z" }).checkedAt).toBe("2026-12-15T22:40:11Z");
+    expect(isToolResult({ ...valid, checkedAt: "yesterday" })).toBe(false);
   });
 });
 

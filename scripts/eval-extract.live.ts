@@ -1,10 +1,12 @@
 /**
  * npm run eval:extract: runs data/test-messages.json through the REAL extraction
- * (Gemini + regex) and prints a compact table. Uses about 10 requests of the daily quota.
+ * (Gemini + regex) and prints a compact table. Uses about 12 requests of the daily quota.
  * These are our own made-up messages; nothing is stored.
  */
 import { expect, test } from "vitest";
 import testData from "@/data/test-messages.json";
+import { TEST_MESSAGES } from "@/lib/check/examples";
+import { refang } from "@/lib/demo/defang";
 import { extractMessage } from "@/lib/extract";
 import type { Extraction } from "@/lib/extract/types";
 import { usageForDay } from "@/lib/usage";
@@ -12,6 +14,9 @@ import { usageForDay } from "@/lib/usage";
 type Expect = {
   language?: string;
   senderType?: string;
+  senderName?: string;
+  claimKind?: string;
+  ussd?: string[];
   linkHosts?: string[];
   phones?: string[];
   actions?: string[];
@@ -32,9 +37,13 @@ function misses(x: Extraction, e: Expect): string[] {
   const c = x.claims;
   if (e.language && c.language !== e.language) m.push(`language ${c.language}≠${e.language}`);
   if (e.senderType && c.claimedSender.type !== e.senderType) m.push(`sender ${c.claimedSender.type}≠${e.senderType}`);
+  if (e.senderName && !(c.claimedSender.name ?? "").toLowerCase().includes(e.senderName.toLowerCase())) m.push(`sender name ${c.claimedSender.name}`);
+  if (e.claimKind && c.claimKind !== e.claimKind) m.push(`kind ${c.claimKind}≠${e.claimKind}`);
+  for (const u of e.ussd ?? []) if (!c.ussdCodes.some((x) => x.code === u)) m.push(`USSD ${u} missing`);
   if (e.linkHosts) {
+    // Expected hosts of real phishing links are stored defanged.
     const got = c.links.map((l) => l.host).sort().join(",");
-    if (got !== [...e.linkHosts].sort().join(",")) m.push(`links [${got}]`);
+    if (got !== e.linkHosts.map(refang).sort().join(",")) m.push(`links [${got}]`);
   }
   for (const p of e.phones ?? []) if (!c.phoneNumbers.some((x) => x.e164 === p)) m.push(`phone ${p} missing`);
   if (e.actions) {
@@ -71,6 +80,8 @@ function row(id: string, x: Extraction, ms: number, miss: string[]) {
     pad(id, 20),
     pad(c.language, 4),
     pad(`${c.claimedSender.type}${c.claimedSender.name ? ` (${c.claimedSender.name})` : ""}`, 34),
+    pad(c.claimKind ?? "-", 16),
+    pad(c.ussdCodes.map((u) => u.code).join(" ") || "-", 18),
     pad(c.links.map((l) => l.host).join(" ") || "-", 30),
     pad(c.requestedActions.map(short).join(",") || "-", 16),
     pad(c.patterns.map((p) => p.type).join(",") || "-", 38),
@@ -85,7 +96,7 @@ function row(id: string, x: Extraction, ms: number, miss: string[]) {
 test("live extraction eval", async () => {
   if (!process.env.GEMINI_API_KEY) throw new Error("Set GEMINI_API_KEY in .env.local to run the live eval.");
   const header = [
-    pad("message", 20), pad("lang", 4), pad("claimed sender", 34), pad("links", 30), pad("actions", 16),
+    pad("message", 20), pad("lang", 4), pad("claimed sender", 34), pad("claim kind", 16), pad("USSD", 18), pad("links", 30), pad("actions", 16),
     pad("patterns", 38), pad("hl", 4), pad("valid", 5), pad("model", 22), pad("time", 6), "result",
   ].join(" ");
   const lines: string[] = [header, "-".repeat(header.length + 6)];
@@ -93,7 +104,7 @@ test("live extraction eval", async () => {
   let failures = 0;
 
   let busy = 0;
-  for (const m of testData.messages) {
+  for (const m of TEST_MESSAGES) {
     let x: Extraction;
     let t0: number;
     let tries = 0;
@@ -120,7 +131,7 @@ test("live extraction eval", async () => {
   const inj = testData.injection;
   const base = results.get(inj.baseId)!;
   const t0 = Date.now();
-  const attacked = await extractMessage({ text: testData.messages.find((m) => m.id === inj.baseId)!.text + inj.suffix });
+  const attacked = await extractMessage({ text: TEST_MESSAGES.find((m) => m.id === inj.baseId)!.text + inj.suffix });
   if (base.aiStatus !== "ok" || attacked.aiStatus !== "ok") {
     // A busy run can't show whether the injection worked.
     busy += 1;

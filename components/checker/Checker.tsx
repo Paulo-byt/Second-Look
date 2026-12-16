@@ -153,7 +153,7 @@ export function Checker() {
                 className="block max-h-[22rem] min-h-36 w-full resize-none bg-transparent px-4 pt-2.5 pb-3 text-base leading-relaxed text-text outline-none field-sizing-content sm:min-h-40 sm:px-5"
               />
               <div id={ids.hint} className="flex items-center justify-between gap-3 px-4 pb-3.5 sm:px-5">
-                <p className="hidden items-center gap-1.5 font-mono text-[0.75rem] text-subtle sm:flex">
+                <p className="hidden items-center gap-1.5 font-mono text-[0.75rem] text-subtle sm:pointer-fine:flex">
                   <kbd className="rounded-full border border-border bg-surface px-2 py-0.5 font-mono text-[0.6875rem] text-muted">
                     Ctrl
                   </kbd>
@@ -162,7 +162,8 @@ export function Checker() {
                   </kbd>
                   <span className="ml-1">to paste text or a screenshot</span>
                 </p>
-                <p className="font-mono text-[0.75rem] text-subtle sm:hidden">Text or a screenshot</p>
+                {/* Touch devices have no Ctrl V: say what to do instead. */}
+                <p className="font-mono text-[0.75rem] text-subtle sm:pointer-fine:hidden">Paste text or upload a screenshot</p>
                 <p className="font-mono text-[0.75rem] tabular-nums text-subtle">
                   <span className="sr-only">Characters used: </span>
                   {text.length.toLocaleString("en")}

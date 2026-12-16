@@ -25,7 +25,7 @@ export interface Highlight {
 }
 
 export interface CheckResponse {
-  /** null until the checks run (Phase 2/3). Never invented. */
+  /** null until the agent exists (Phase 3). Never invented. */
   verdict: Verdict | null;
   /** Plain-language summary in the message's language and register. null until Phase 3. */
   summary: string | null;
@@ -33,7 +33,7 @@ export interface CheckResponse {
   whatToDo: string[];
   /** ISO 639 code of the message, e.g. "en", "pcm" (Nigerian Pidgin). "und" if unknown. */
   language: string;
-  /** Tool results. Empty until Phase 2. */
+  /** Tool results, strongest first. Stored demo results carry `checkedAt`. */
   evidence: ToolResult[];
   highlights: Highlight[];
   /** The text the highlights refer to, and where it came from. */

@@ -1,0 +1,82 @@
+{
+  "about": "Real reported phishing links from public feeds, stored DEFANGED (hxxp, [.]) so they can never be clicked. Refanged only in memory at run time (lib/demo/links.ts). Never open these in a browser: the tools only follow redirects by hand and read headers. Controls are official sites taken from Wikidata P856. Pruned on 2026-12-16 to six links that were live that day plus two controls; liveCheck records what the headers-only tools saw.",
+  "fetchedOn": "2026-12-15",
+  "feeds": {
+    "phishunt": "https://phishunt.io/feed.txt",
+    "openphish": "https://openphish.com/feed.txt (community feed, served from github.com/openphish/public_feed)"
+  },
+  "links": [
+    {
+      "id": "dhl-mydhlapp",
+      "url": "hxxps://mydhlapp[.]com",
+      "brand": "DHL",
+      "kind": "phishing",
+      "feed": "phishunt",
+      "fetchedOn": "2026-12-15",
+      "liveCheck": "2026-12-16 (npm run eval:tools): reached; Safe Browsing: listed; registered 2026-04-06"
+    },
+    {
+      "id": "dhl-firebase",
+      "url": "hxxps://dhl-express-dev[.]firebaseapp[.]com",
+      "brand": "DHL",
+      "kind": "phishing",
+      "feed": "phishunt",
+      "fetchedOn": "2026-12-15",
+      "liveCheck": "2026-12-16 (npm run eval:tools): reached; Safe Browsing: listed; free hosting (firebaseapp.com)"
+    },
+    {
+      "id": "fedex-apple-cloud",
+      "url": "hxxps://fedex[.]apple-cl0ud[.]com/delivery/failure/index?rid=wtqLXrZ",
+      "brand": "FedEx",
+      "kind": "phishing",
+      "feed": "phishunt",
+      "fetchedOn": "2026-12-15",
+      "liveCheck": "2026-12-16 (npm run eval:tools): reached; Safe Browsing: not listed; brand-in-subdomain trick"
+    },
+    {
+      "id": "paypal-support-portal",
+      "url": "hxxps://paypal-support-portal[.]com/",
+      "brand": "PayPal",
+      "kind": "phishing",
+      "feed": "openphish",
+      "fetchedOn": "2026-12-15",
+      "liveCheck": "2026-12-16 (npm run eval:tools): reached after 2 redirects; Safe Browsing: not listed; registered 2026-11-28"
+    },
+    {
+      "id": "binance-red-packet",
+      "url": "hxxps://binance-red-packet[.]vercel[.]app",
+      "brand": "Binance",
+      "kind": "phishing",
+      "feed": "phishunt",
+      "fetchedOn": "2026-12-15",
+      "liveCheck": "2026-12-16 (npm run eval:tools): reached; Safe Browsing: listed; free hosting (vercel.app)"
+    },
+    {
+      "id": "whatsapp-wap",
+      "url": "hxxps://wap--whatsapp[.]com",
+      "brand": "WhatsApp",
+      "kind": "phishing",
+      "feed": "phishunt",
+      "fetchedOn": "2026-12-15",
+      "liveCheck": "2026-12-16 (npm run eval:tools): reached; Safe Browsing: listed; registered 2026-12-09"
+    },
+    {
+      "id": "control-dhl",
+      "url": "hxxps://www[.]dhl[.]com",
+      "brand": "DHL",
+      "kind": "official",
+      "feed": "Wikidata Q489815 P856",
+      "fetchedOn": "2026-12-15",
+      "liveCheck": "2026-12-16 (npm run eval:tools): official (Wikidata); slow to answer HEAD"
+    },
+    {
+      "id": "control-paypal",
+      "url": "hxxps://www[.]paypal[.]com/",
+      "brand": "PayPal",
+      "kind": "official",
+      "feed": "Wikidata Q483959 P856",
+      "fetchedOn": "2026-12-15",
+      "liveCheck": "2026-12-16 (npm run eval:tools): official (Wikidata); reached after 1 redirect"
+    }
+  ]
+}

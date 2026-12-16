@@ -1,3 +1,4 @@
+import { stripScreenshotChrome } from "./chrome";
 import { defaultAiDeps, runAiExtraction, type AiDeps } from "./gemini";
 import { mergeExtraction, regexOnlyClaims } from "./merge";
 import { normalizeMessage, normalizeTranscript } from "./normalize";
@@ -41,7 +42,9 @@ export async function extractMessage(input: ExtractInput, deps: AiDeps = default
   let messageText = pasted;
   let data = ai.data;
   if (input.image) {
-    const read = normalizeTranscript(ai.data.extractedText ?? "");
+    // Phone interface text (status bar, timestamps, "Tap to load preview"...) is removed before
+    // anything reads it; quotes are then checked against the cleaned text.
+    const read = stripScreenshotChrome(normalizeTranscript(ai.data.extractedText ?? ""));
     messageText = [pasted, read].filter(Boolean).join("\n\n");
     data = foldQuotes(ai.data, messageText);
   }
@@ -61,6 +64,7 @@ function foldQuotes(data: AiExtraction, text: string): AiExtraction {
     ...data,
     links: data.links.map(fit),
     phoneNumbers: data.phoneNumbers.map(fit),
+    ussdCodes: data.ussdCodes.map(fit),
     emails: data.emails.map(fit),
     amounts: data.amounts.map((a) => ({ ...a, text: fit(a.text) })),
     patterns: data.patterns.map((p) => ({ ...p, quote: fit(p.quote) })),

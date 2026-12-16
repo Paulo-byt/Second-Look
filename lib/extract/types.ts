@@ -1,5 +1,5 @@
 import type { Highlight } from "@/lib/check/types";
-import type { Action, Channel, PatternType, SenderType } from "./schema";
+import type { Action, Channel, ClaimKind, PatternType, SenderType } from "./schema";
 
 /** Where a find came from. Regex finds are never dropped; AI-only finds must appear in the text. */
 export type FindSource = "regex" | "ai" | "both";
@@ -40,6 +40,14 @@ export interface AmountFind {
   source: FindSource;
 }
 
+export interface UssdFind {
+  /** Exactly as written. */
+  raw: string;
+  /** Without spaces, e.g. "*20232*2#". */
+  code: string;
+  source: FindSource;
+}
+
 export interface PatternFind {
   type: PatternType;
   quote: string;
@@ -48,9 +56,12 @@ export interface PatternFind {
 export interface Claims {
   language: string;
   channelGuess: Channel;
+  /** What the message is about. null when the AI was busy. */
+  claimKind: ClaimKind | null;
   claimedSender: { name: string | null; type: SenderType; countryHint: string | null };
   links: LinkFind[];
   phoneNumbers: PhoneFind[];
+  ussdCodes: UssdFind[];
   emails: EmailFind[];
   amounts: AmountFind[];
   requestedActions: Action[];
@@ -74,4 +85,4 @@ export interface Extraction {
   aiFailures: Array<{ model: string; kind: string; status?: number; detail?: string }>;
 }
 
-export type { Action, Channel, PatternType, SenderType };
+export type { Action, Channel, ClaimKind, PatternType, SenderType };

@@ -10,7 +10,8 @@
  *   "red"     = a red flag
  *   "amber"   = a warning sign worth weighing
  *   "green"   = this check found nothing wrong (never a promise of safety)
- *   "unknown" = could not be checked or confirmed; the UI stamps it UNCONFIRMED
+ *   "unknown" = no signal either way: the check couldn't run, or what it found neither raises
+ *               nor lowers suspicion (e.g. "Not on Google's known-threat list"). Grey in the UI.
  */
 export const TOOL_KINDS = ["fact", "pattern"] as const;
 export const TOOL_STATUSES = ["red", "amber", "green", "unknown"] as const;
@@ -29,6 +30,11 @@ export interface ToolResult {
   evidence: string;
   /** Where the fact came from, e.g. "RDAP registry lookup". */
   source: string;
+  /**
+   * Only for a stored result (demo snapshot): when it was checked, ISO 8601. The UI then says
+   * "Checked on <date>". Live results leave it out.
+   */
+  checkedAt?: string;
 }
 
 const isNonEmptyString = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;
@@ -43,7 +49,8 @@ export function isToolResult(value: unknown): value is ToolResult {
     (TOOL_STATUSES as readonly unknown[]).includes(v.status) &&
     isNonEmptyString(v.finding) &&
     typeof v.evidence === "string" &&
-    isNonEmptyString(v.source)
+    isNonEmptyString(v.source) &&
+    (v.checkedAt === undefined || (typeof v.checkedAt === "string" && !Number.isNaN(Date.parse(v.checkedAt))))
   );
 }
 
@@ -59,10 +66,11 @@ export function toolResult(input: ToolResult): ToolResult {
     finding: input.finding,
     evidence: input.evidence,
     source: input.source,
+    ...(input.checkedAt ? { checkedAt: input.checkedAt } : {}),
   };
 }
 
-/** Static description of a tool, used by stubs now and by the agent from Phase 1. */
+/** Static description of a tool. */
 export interface ToolMeta {
   id: string;
   name: string;

@@ -1,4 +1,17 @@
-import type { Action, Channel, PatternType, SenderType } from "@/lib/extract/schema";
+import type { Action, Channel, ClaimKind, PatternType, SenderType } from "@/lib/extract/schema";
+
+export const CLAIM_KIND_LABEL: Record<ClaimKind, string> = {
+  money_received: "Money received",
+  account_problem: "A problem with your account",
+  delivery: "A delivery",
+  prize_or_airdrop: "A prize or airdrop",
+  job_offer: "A job offer",
+  money_request: "A request for money",
+  login_or_verify: "Log in or verify details",
+  marketing: "A promotion",
+  routine_info: "Routine information",
+  other: "Something else",
+};
 
 /** Plain-English UI labels for extraction values. */
 export const SENDER_LABEL: Record<SenderType, string> = {
@@ -25,6 +38,7 @@ export const CHANNEL_LABEL: Record<Channel, string> = {
 export const ACTION_LABEL: Record<Action, string> = {
   click_link: "Click a link",
   call_number: "Call a number",
+  dial_code: "Dial a code",
   reply: "Reply",
   pay: "Pay a fee",
   send_money: "Send money",

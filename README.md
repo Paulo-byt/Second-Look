@@ -10,7 +10,8 @@ screenshot. An AI agent pulls out what the message claims and checks those claim
 - Google Safe Browsing
 - the brand's official website (a curated list plus Wikidata, never web search)
 - a look-alike domain check
-- a phone number check
+- a phone number check (valid? country? mobile, landline, VoIP?)
+- a USSD code check (call-forwarding codes like `**21*<number>#` are how WhatsApp accounts get stolen)
 - labelled warning patterns in the wording
 
 You get a verdict (**Likely scam**, **Suspicious** or **No red flags found**), evidence cards you can
@@ -20,11 +21,12 @@ pattern** (inferred from the wording). No checker is perfect, and Second Look sa
 
 Messages are processed in memory and never stored or logged.
 
-> **Status: Phase 1.** `/api/check` really reads the message (text or screenshot): a deterministic
-> pass finds links (including disguised ones like `example[.]com`), numbers, emails and amounts, and
-> Gemini extracts who it claims to be from, what it asks you to do, warning patterns and the exact
-> phrases to notice. The verification tools and the verdict come next; the UI says so instead of
-> showing a made-up verdict.
+> **Status: Phase 2.** `/api/check` reads the message (text or screenshot): a deterministic pass
+> finds links (including disguised ones like `example[.]com`), numbers, USSD codes, emails and
+> amounts, and Gemini extracts who it claims to be from, what it's about, what it asks you to do,
+> warning patterns and the exact phrases to notice. Eight real verification tools then check those
+> claims and return evidence rows. The verdict comes next (Phase 3); until then the UI shows a
+> labelled placeholder instead of a made-up verdict.
 
 Built for Zura Hack: Beta Edition (AI & agents track). Web app first, Telegram bot later.
 
@@ -41,13 +43,15 @@ npm run dev                  # http://localhost:3000
 | Command | What it does |
 | ------- | ------------ |
 | `npm run dev` | Dev server (Turbopack) |
-| `npm test` | Vitest, run once. Gemini is mocked; no network |
+| `npm test` | Vitest, run once. Gemini and every network call are mocked |
 | `npm run typecheck` | Generate route types, then `tsc` |
 | `npm run lint` | ESLint |
 | `npm run build` | Production build |
 | `npm run models` | List the Gemini models your key can use and confirm the configured IDs |
-| `npm run eval:extract` | Live: run the 8 test messages + an injection test against Gemini and print a table (~10 requests) |
-| `npm run cache:examples` | Live: precompute the example-chip results into `data/examples-cache.json` (~4 requests) |
+| `npm run eval:extract` | Live: run the 11 test messages + an injection test against Gemini and print a table (~12 requests) |
+| `npm run cache:examples` | Live: precompute the example chips' reading into `data/examples-cache.json` (~4 requests; the checks always run live) |
+| `npm run eval:tools` | Live, no Gemini: run the real tools on the demo links and test messages and print a table (headers only, never page bodies) |
+| `npm run snapshot:demo` | Live, no Gemini: store dated tool results for the demo links in `data/demo/snapshot.json` |
 
 The live scripts read `.env.local` and use your daily quota. Each Gemini request is counted per day
 (Pacific time, when the free-tier quota resets) in `.cache/gemini-usage.json`, and the dev server logs
@@ -66,16 +70,16 @@ Response shape:
 
 ```ts
 {
-  verdict: "likely_scam" | "suspicious" | "no_red_flags" | null,  // null until the tools exist
+  verdict: "likely_scam" | "suspicious" | "no_red_flags" | null,  // null until Phase 3
   summary: string | null,   // in the message's language
   whatToDo: string[],       // in the message's language
   language: string,         // ISO code, "pcm" for Nigerian Pidgin, "und" if unknown
   evidence: Array<{ name, kind: "fact" | "pattern", status: "red" | "amber" | "green" | "unknown",
-                    finding, evidence, source }>,             // empty until the tools exist
+                    finding, evidence, source, checkedAt? }>, // strongest first; checkedAt = stored demo result
   highlights: Array<{ quote, status: "red" | "amber", reason, evidenceRef? }>,  // exact quotes
   message: { text, source: "text" | "screenshot" | "text+screenshot" },  // text the quotes refer to
-  claims: { language, channelGuess, claimedSender: { name, type, countryHint },
-            links, phoneNumbers, emails, amounts, requestedActions, patterns },
+  claims: { language, channelGuess, claimKind, claimedSender: { name, type, countryHint },
+            links, phoneNumbers, ussdCodes, emails, amounts, requestedActions, patterns },
   aiStatus: "ok" | "busy"   // busy = Gemini unavailable; claims come from pattern matching only
 }
 ```
@@ -88,8 +92,9 @@ See [.env.example](.env.example). Every key is read server-side only.
 | ---- | --------- | ------- |
 | `GEMINI_API_KEY` | Phase 1 | Gemini API (free tier) |
 | `GEMINI_MODEL` | Phase 1 | Main model ID (`gemini-3.5-flash-lite`) |
-| `GEMINI_FALLBACK_MODEL` | Phase 1 | Tried once if the main model is rate-limited, busy or times out (`gemini-3.1-flash-lite`) |
-| `SAFE_BROWSING_API_KEY` | Tools phase | Google Safe Browsing Lookup API |
+| `GEMINI_FALLBACK_MODEL` | Phase 1 | Next in the chain if the main model is rate-limited, busy or times out (`gemini-3.1-flash-lite`) |
+| `GEMINI_FALLBACK_MODEL_2` | Phase 2 | Last in the chain (`gemini-2.5-flash-lite`) |
+| `SAFE_BROWSING_API_KEY` | Phase 2 | Google Safe Browsing Lookup API (v4). Without it that check says "isn't set up" |
 | `TELEGRAM_BOT_TOKEN` | Bot phase | Telegram bot |
 
 ## Deploy on Vercel (Hobby)
@@ -98,7 +103,7 @@ See [.env.example](.env.example). Every key is read server-side only.
 2. In Vercel, choose **Add New → Project** and import the repository. It detects Next.js; keep the
    default build command (`next build`) and output settings.
 3. Under **Settings → Environment Variables**, add the variables above for Production and Preview
-   (Phase 1 needs the three `GEMINI_*` ones).
+   (the `GEMINI_*` ones and `SAFE_BROWSING_API_KEY`).
 4. Deploy. Each push to the main branch redeploys; pull requests get preview URLs.
 5. Check `https://<your-app>.vercel.app/api/health` returns `{"ok":true}`.
 
@@ -113,13 +118,16 @@ components/ui/       Button, Chip/Tag, Card, Eyebrow, EvidenceRow, VerdictBanner
 components/checker/  paste form, result view, "what this message claims" panel
 lib/brand.ts         product name and tagline (rename here)
 lib/extract/         message reading: regex pre-pass, Gemini call + prompt, schema, merge
-lib/tools/           one file per verification tool + the shared ToolResult type
+lib/tools/           one file per verification tool, the shared ToolResult type, checks.ts (runs them)
+lib/net/             outbound requests: SSRF guard, timeouts, size caps, domains, display URLs
+lib/official/        official-site lookup (curated list, Wikidata P856)
+lib/demo/            demo links (defanged on disk), stored snapshot
 lib/agent/           the agent (verdict and tool calls, next phases)
 lib/check/           request validation, response types, example chips + cache, styleguide specimen
 lib/image/           in-browser screenshot downscaling
 data/                official-sites.json (curated), test-messages.json, examples-cache.json, demo/
-scripts/             opt-in live scripts (eval, example cache, model list)
-tests/               Vitest (Gemini mocked)
+scripts/             opt-in live scripts (evals, example cache, demo snapshot, model list)
+tests/               Vitest (Gemini and network mocked)
 docs/DECISIONS.md    decisions and measurements
 ```
 

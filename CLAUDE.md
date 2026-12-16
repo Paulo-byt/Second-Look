@@ -21,7 +21,9 @@ Icons: `lucide-react` only. Product name and tagline live only in `lib/brand.ts`
 
 Commands: `npm run dev` · `npm test` · `npm run typecheck` · `npm run lint` · `npm run build`
 Live (opt-in, uses the daily Gemini quota, never part of `npm test`): `npm run eval:extract` ·
-`npm run cache:examples` · `npm run models`
+`npm run cache:examples` · `npm run models`. Live, network but no Gemini: `npm run eval:tools` ·
+`npm run snapshot:demo`. On Windows, run Vitest from PowerShell: under Git Bash it fails with
+"Cannot read properties of undefined (reading 'config')".
 
 ## Non-negotiable rules
 
@@ -38,9 +40,10 @@ f) **Every tool returns** `{ name, kind: "fact"|"pattern", status: "red"|"amber"
    "fact" = checked against an outside source; "pattern" = inferred from wording. The UI always
    labels which: VERIFIED FACT / WARNING PATTERN.
 g) **Never invent evidence.** Demo/test links are real reported phishing URLs from public feeds
-   (OpenPhish, phishunt, URLhaus), logged in `data/demo/README.md` with feed and date, or obviously
-   fake domains expected to return "doesn't exist" (itself a red result; prefer reserved `.example`).
-   Never open these links. Highlights must be exact substrings of the message.
+   (OpenPhish, phishunt, URLhaus), logged DEFANGED (`hxxps`, `[.]`) in `data/demo/links.json` with
+   feed and date and refanged only in memory, or obviously fake domains expected to return "doesn't
+   exist" (itself a red result; prefer reserved `.example`). Never commit a clickable phishing URL or
+   put one in a README. Never open these links. Highlights must be exact substrings of the message.
 h) **Replies (summary, what to do) match the message's language and register**, including Nigerian
    Pidgin (`pcm`). Evidence lines stay plain English.
 i) **The design system below is mandatory.** No off-system colours, fonts or radii. Tailwind's
@@ -56,9 +59,27 @@ j) **Keep dev-server RAM low** (machine has ~8 GB). No heavy dependencies withou
 - Regex finds (`lib/extract/regex.ts`) are never dropped; the model can't add links, numbers or
   quotes that aren't in the text (`lib/extract/merge.ts`).
 - Gemini 3+: no temperature/top_p/top_k, no prefilled model turns; `store: false`. Models come from
-  `GEMINI_MODEL` / `GEMINI_FALLBACK_MODEL` only. On failure: fallback once, then regex-only `aiStatus: "busy"`.
+  `GEMINI_MODEL` / `GEMINI_FALLBACK_MODEL` / `GEMINI_FALLBACK_MODEL_2` only. Chain: a 503 on the main
+  gets one retry after ~800 ms; 429 skips straight on; then fallback, then fallback 2; whole chain
+  ~12 s, then regex-only `aiStatus: "busy"`.
 - Unit tests mock Gemini; no network in `npm test`. Bump `PROMPT_VERSION` when the prompt or schema
   changes, then rerun `npm run cache:examples`.
+
+## Verification tools (Phase 2)
+
+- One file per tool in `lib/tools/`, each returning `ToolResult[]` rows via `row()` (`deps.ts`).
+  `checks.ts` runs them in parallel on the extracted claims within a ~6 s budget.
+- **All outbound requests go through `lib/net/http.ts`**: http(s) only, public IPs only (checked
+  on the URL and again on every DNS answer, every hop), hard timeout, size cap, fixed user agent,
+  no cookies, no redirects followed implicitly. Link following reads headers only.
+- Failure or timeout = `status: "unknown"` with an honest line, never red, never a crash.
+- `unknown` also means "no signal either way" (a Safe Browsing no-match, a USSD service code, a
+  valid phone type, a domain that imitates no brand). Green only for real reassurance (official
+  domain match, an old registration).
+- Inferences (a bank giving a mobile number, a URL shortener) are `kind: "pattern"`, never facts.
+- `npm test` sets `SECOND_LOOK_OFFLINE=1`: default tool deps make no network calls.
+- Client components may import `lib/tools/types.ts` and `lib/tools/attribution.ts` only; the tool
+  files are server-only (node modules, libphonenumber max metadata).
 
 ## Design system: "forensic night"
 
@@ -89,7 +110,9 @@ Source of truth: `app/globals.css` (`@theme`). `lib/design-tokens.ts` mirrors it
 - `app/`: pages (`/`, `/styleguide`) and API routes (`/api/health`, `/api/check`)
 - `components/ui/`: design-system components; `components/checker/`: paste form + results
 - `lib/extract/`: message reading (regex pre-pass, Gemini, merge); `lib/usage.ts`: request counter
-- `lib/tools/`: one file per tool + shared type; `lib/agent/`: the agent (verdict, next phases)
+- `lib/tools/`: one file per tool + shared type + `checks.ts`; `lib/agent/`: the agent (Phase 3)
+- `lib/net/`: guarded HTTP, DNS, domain parsing; `lib/official/`: official-site registry + Wikidata;
+  `lib/demo/`: defanged demo links and snapshot
 - `lib/check/`: request validation, response types, example chips + cache, styleguide specimen
 - `scripts/*.live.ts`: opt-in live scripts (`vitest.live.config.mts`)
 - `data/official-sites.json`: curated official sites (schema in `data/README.md`); `data/demo/`

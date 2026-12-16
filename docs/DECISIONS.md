@@ -2,6 +2,104 @@
 
 Newest first. Each entry: what, why, and what would change it.
 
+## 2026-12-16: Phase 2 (verification tools)
+
+### Model chain (replaces the Phase 1 "fallback once")
+
+Main (attempt capped at 8 s) → on a 503 only, one retry on the main after 800 ms → fallback →
+fallback 2 (`gemini-2.5-flash-lite`, confirmed with `npm run models`). A 429 skips the retry. A
+400-class error stops the chain. The whole chain is capped at 12 s, then the regex-only busy state.
+Gemini 2.x gets no `thinking_level`. Dev only: `[gemini] answered by <model>`. In today's runs the
+503 retry recovered the main model twice; the fallbacks were needed once.
+
+### Extraction v6: claim kind, USSD codes, screenshot clean-up
+
+- `claimKind` (10 values). Prompt v6 separates `prize_or_airdrop` ("you HAVE won") from
+  `marketing` (a business advertising chances to win): v5 called the betting promo a prize.
+- `ussdCodes`: regex (`*123#`, `**21*<number>#`, `*#21#`, `##002#`) plus the model; model-only codes
+  must appear in the text. A number inside a USSD code is not also listed as a phone number.
+- Screenshot transcriptions lose whole lines of phone UI (times, dates, "Tap to load preview",
+  "Sending with <carrier>", the "Text message" box, delivery receipts, status bar) before quotes are
+  checked, so highlights stay exact substrings of the cleaned text. Several messages from one
+  sender stay separate paragraphs, oldest first.
+
+### libphonenumber-js: max metadata, server-only
+
+The regex pass, merge and phone tool import `libphonenumber-js/max` (line types need it). Client
+components import only `lib/tools/types.ts`, `lib/tools/attribution.ts` and pure `lib/net/url.ts`;
+the build output was checked for the metadata (see report).
+
+### Network safety (`lib/net/http.ts`)
+
+One transport for every tool: http(s) only; IP literals and every DNS answer must be public
+(BlockList: private, loopback, link-local incl. 169.254.169.254, CGNAT, documentation, multicast;
+IPv6 only 2000::/3 minus documentation/6to4/Teredo), checked at connect time through a custom
+`lookup` so DNS rebinding can't slip in; mixed public/private answers are refused. Hard timeout,
+512 KB cap for JSON APIs, a fixed user agent, no cookies, `agent: false`. Header-only requests
+destroy the response as soon as headers arrive. Redirects are never followed by the transport; the
+link follower checks each hop (max 5, 4 s total), HEAD first, then a headers-only GET.
+
+### "unknown" means "no signal either way"
+
+Not just failures: a Safe Browsing no-match ("Not on Google's known-threat list (new scam sites
+often aren't yet)"), a USSD service code, a valid phone type, a link that doesn't redirect, and a
+domain that imitates no listed brand are all neutral. Green is kept for real reassurance: an
+official-domain match and a registration over 180 days old. A shortener, a bank giving a mobile
+number and a foreign number are WARNING PATTERNs.
+
+### Domain age
+
+IANA RDAP bootstrap (cached 12 h). Under 30 days red, under 180 amber. "Doesn't exist" (red) only
+when RDAP says 404 AND DNS has no NS/A/AAAA/MX/CNAME. `.ng`/`.com.ng` have no RDAP server in the
+bootstrap: unknown, never red. Reserved TLDs (`.example`, `.invalid`, `.test`, `.localhost`) are a
+red fact without any network. Free hosting (vercel.app, firebaseapp.com, pages.dev, github.io and
+others in `lib/net/domain.ts`) is amber: anyone can publish there and the site's own age can't be
+checked.
+
+### Official sites: Wikidata P856 only
+
+All 29 brands from the brief were sourced from Wikidata P856 (non-deprecated values) on
+2026-12-15; QIDs are in the file. Not sourced, so not listed: `wa.me`, `outlook.com`,
+`hotmail.com`, `opayweb.com`, `gtcoplc.com`. PalmPay's main item has no P856; its microfinance
+bank item (Q140814882) does. Generic aliases ("Access", "Zenith", "GIG") were dropped so ordinary
+words don't match a bank. Unknown brands are looked up on Wikidata at run time (exact label or
+alias only), cached in memory 24 h.
+
+### Look-alike check
+
+Curated tokens per brand (not every label of every domain: "live", "cloud", "meta" caused false
+alarms). Tricks in order: look-alike characters (rn→m, 0→o, 1/I→l, Cyrillic/Greek, accents,
+punycode), brand or brand domain in a subdomain, brand + hyphenated words, brand on another ending,
+1–2 letter typos (long names only), brand glued to other words (amber; short names like "dhl" only
+when the message claims that brand), brand in the path. Brands that are ordinary words (apple,
+amazon, glo, kuda) are amber unless the message claims that brand.
+
+### USSD: GSM standard codes only
+
+Call forwarding (3GPP TS 22.030): `21` all calls, `67` busy, `61` no answer, `62` unreachable,
+`002`/`004` all/conditional. `**` or `*` + code + a number = red FACT. No carrier-specific codes were
+added: none could be sourced from a carrier's own page in the time available.
+
+### Demo set
+
+Six live phishing links (DHL ×2, FedEx, PayPal, Binance, WhatsApp) from phishunt and the OpenPhish
+community feed (fetched 2026-12-15), plus dhl.com and paypal.com as controls, defanged in
+`data/demo/links.json`. Today's feeds had **no Nigerian bank** entries; the GTBank sample stays on a
+reserved `.example` domain. The legit-marketing sample uses Bet9ja (official site from Wikidata
+Q21485092) with the USSD code from the real-phone test, `*20232*2#`; we have not confirmed that code
+belongs to Bet9ja (it is only used as a "service code" example).
+
+### Safe Browsing attribution
+
+Wherever a Safe Browsing row appears the UI shows "Advisory provided by Google" linking to Google's
+advisory page, next to the "no checker catches every scam" notice.
+
+### Vitest under Git Bash
+
+The "failed to find the runner" / "reading 'config'" error is reproducible whenever Vitest runs
+more than one file from Git Bash on this machine, and never from PowerShell. It's environmental,
+not a code issue: run tests from PowerShell (or a normal terminal).
+
 ## 2026-12-11: Phase 1 (reading the message)
 
 ### Models: confirmed IDs, env-only choice
@@ -94,8 +192,8 @@ wrong extraction.
 
 ### Vitest "failed to find the runner" flake
 
-Seen a few times while a live script ran at the same time as `npm test`. Reruns pass; the live
-config now uses its own cache dir. If it comes back, run `npx vitest run --pool=forks`.
+Seen a few times while a live script ran at the same time as `npm test`. The live config now uses
+its own cache dir. (Phase 2: the real cause is running Vitest from Git Bash; see above.)
 
 ### Dev-server RAM (Phase 1)
 

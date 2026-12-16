@@ -7,9 +7,16 @@ import { StatusDot } from "./StatusDot";
 
 const STAGGER_MS = 80;
 
+/** "15 Dec 2026" (UTC, so server and browser agree). */
+function formatCheckedAt(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(d);
+}
+
 /**
  * One piece of evidence: status dot, kind label (VERIFIED FACT / WARNING PATTERN),
- * finding, mono evidence value, source, and a RED FLAG / UNCONFIRMED stamp.
+ * finding, mono evidence value, source, a RED FLAG stamp on red rows, and "Checked on <date>"
+ * for stored (snapshot) results. Grey rows carry no stamp: their finding says what happened.
  * Pass `index` to stagger it in after the rows before it.
  */
 export function EvidenceRow({ result, index, className }: { result: ToolResult; index?: number; className?: string }) {
@@ -42,9 +49,6 @@ export function EvidenceRow({ result, index, className }: { result: ToolResult; 
               <span className="text-subtle">{result.name}</span>
             </p>
             {result.status === "red" && <Tag tone="red">Red flag</Tag>}
-            {result.status === "unknown" && (
-              <Tag tone="outline">Unconfirmed</Tag>
-            )}
           </div>
 
           <h3 className="mt-2.5 text-base font-medium leading-snug text-text">{result.finding}</h3>
@@ -60,6 +64,12 @@ export function EvidenceRow({ result, index, className }: { result: ToolResult; 
             <span aria-hidden> · </span>
             <span className="sr-only">: </span>
             {result.source}
+            {result.checkedAt && (
+              <>
+                <span aria-hidden> · </span>
+                <span className="text-muted">Checked on {formatCheckedAt(result.checkedAt)}</span>
+              </>
+            )}
           </p>
         </div>
       </div>

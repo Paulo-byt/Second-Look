@@ -23,6 +23,7 @@ export const CHANNELS = ["sms", "email", "whatsapp", "dm", "unknown"] as const;
 export const ACTIONS = [
   "click_link",
   "call_number",
+  "dial_code",
   "reply",
   "pay",
   "send_money",
@@ -44,6 +45,21 @@ export const PATTERN_TYPES = [
   "impersonation",
 ] as const;
 
+/** What the message is about: the kind of claim it makes. */
+export const CLAIM_KINDS = [
+  "money_received",
+  "account_problem",
+  "delivery",
+  "prize_or_airdrop",
+  "job_offer",
+  "money_request",
+  "login_or_verify",
+  "marketing",
+  "routine_info",
+  "other",
+] as const;
+
+export type ClaimKind = (typeof CLAIM_KINDS)[number];
 export type SenderType = (typeof SENDER_TYPES)[number];
 export type Channel = (typeof CHANNELS)[number];
 export type Action = (typeof ACTIONS)[number];
@@ -58,6 +74,9 @@ export const AiExtractionSchema = z.object({
     .string()
     .describe('ISO 639-1 code of the message\'s main language, e.g. "en", "fr", "yo", "ha", "ig". Use "pcm" for Nigerian Pidgin.'),
   channelGuess: z.enum(CHANNELS).describe("Most likely channel the message came through."),
+  claimKind: z
+    .enum(CLAIM_KINDS)
+    .describe("What the message is about. A transaction or credit alert saying money arrived is money_received."),
   claimedSender: z.object({
     name: z.string().nullable().describe("Who the message says it is from, as written. null if not stated."),
     type: z.enum(SENDER_TYPES),
@@ -67,7 +86,8 @@ export const AiExtractionSchema = z.object({
       .describe("ISO 3166-1 alpha-2 country the message seems aimed at (from currency, phone format, brand). null if unclear."),
   }),
   links: z.array(z.string()).describe("Every URL or domain exactly as written, including obfuscated forms like hxxp or dhl[.]com."),
-  phoneNumbers: z.array(z.string()).describe("Every phone number exactly as written."),
+  phoneNumbers: z.array(z.string()).describe("Every phone number exactly as written. Not USSD codes."),
+  ussdCodes: z.array(z.string()).describe('Every USSD or dial code exactly as written, e.g. "*20232*2#", "**21*08031234567#".'),
   emails: z.array(z.string()).describe("Every email address exactly as written."),
   amounts: z
     .array(
@@ -94,7 +114,9 @@ export const AiExtractionSchema = z.object({
   extractedText: z
     .string()
     .nullable()
-    .describe("Only for a screenshot: every word of the message in reading order, exactly as shown. null for text input."),
+    .describe(
+      "Only for a screenshot: the message text in reading order, exactly as shown, without phone interface text. Several messages: one paragraph each, newest last. null for text input.",
+    ),
 });
 
 export type AiExtraction = z.infer<typeof AiExtractionSchema>;

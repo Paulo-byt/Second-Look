@@ -1,0 +1,395 @@
+{
+  "takenAt": "2026-12-16T06:47:28.332Z",
+  "entries": {
+    "dhl-mydhlapp": {
+      "url": "hxxps://mydhlapp[.]com",
+      "checkedAt": "2026-12-16T06:47:28.333Z",
+      "rows": [
+        {
+          "name": "Official website",
+          "kind": "fact",
+          "status": "red",
+          "finding": "DHL's official website is dhl[.]com. This link goes to mydhlapp[.]com, which is not DHL's.",
+          "evidence": "link: mydhlapp[.]com · official: dhl[.]com, dhl[.]co[.]uk, dhl[.]es, dhl[.]com[.]tr, dhl[.]ru, dhlparcel[.]nl, dhlproductosyservicios[.]com",
+          "source": "Curated list from Wikidata Q489815 (official website, P856), checked 2026-12-15",
+          "checkedAt": "2026-12-16T06:47:28.333Z"
+        },
+        {
+          "name": "Google Safe Browsing",
+          "kind": "fact",
+          "status": "red",
+          "finding": "Google Safe Browsing lists this link as a phishing or deceptive site.",
+          "evidence": "hxxps://mydhlapp[.]com · SOCIAL_ENGINEERING",
+          "source": "Google Safe Browsing",
+          "checkedAt": "2026-12-16T06:47:28.333Z"
+        },
+        {
+          "name": "Look-alike domain",
+          "kind": "fact",
+          "status": "amber",
+          "finding": "mydhlapp[.]com contains the brand name \"dhl\", but it isn't DHL's domain (dhl[.]com).",
+          "evidence": "mydhlapp[.]com",
+          "source": "Compared with official domains (curated list, Wikidata P856)",
+          "checkedAt": "2026-12-16T06:47:28.333Z"
+        },
+        {
+          "name": "Domain registration",
+          "kind": "fact",
+          "status": "green",
+          "finding": "mydhlapp[.]com was registered 8 months ago (2026-04-06).",
+          "evidence": "mydhlapp[.]com · registered 2026-04-06 · registrar: Cloudflare, Inc.",
+          "source": "RDAP · rdap[.]verisign[.]com",
+          "checkedAt": "2026-12-16T06:47:28.333Z"
+        },
+        {
+          "name": "Link destination",
+          "kind": "fact",
+          "status": "unknown",
+          "finding": "This link goes straight to mydhlapp[.]com. It doesn't redirect.",
+          "evidence": "hxxps://mydhlapp[.]com/ (200)",
+          "source": "Followed by hand, headers only",
+          "checkedAt": "2026-12-16T06:47:28.333Z"
+        }
+      ]
+    },
+    "dhl-firebase": {
+      "url": "hxxps://dhl-express-dev[.]firebaseapp[.]com",
+      "checkedAt": "2026-12-16T06:47:29.490Z",
+      "rows": [
+        {
+          "name": "Official website",
+          "kind": "fact",
+          "status": "red",
+          "finding": "DHL's official website is dhl[.]com. This link goes to dhl-express-dev[.]firebaseapp[.]com, which is not DHL's.",
+          "evidence": "link: dhl-express-dev[.]firebaseapp[.]com · official: dhl[.]com, dhl[.]co[.]uk, dhl[.]es, dhl[.]com[.]tr, dhl[.]ru, dhlparcel[.]nl, dhlproductosyservicios[.]com",
+          "source": "Curated list from Wikidata Q489815 (official website, P856), checked 2026-12-15",
+          "checkedAt": "2026-12-16T06:47:29.490Z"
+        },
+        {
+          "name": "Look-alike domain",
+          "kind": "fact",
+          "status": "red",
+          "finding": "dhl-express-dev[.]firebaseapp[.]com adds words to the brand name \"dhl\", but it isn't DHL's domain (dhl[.]com). It's a page on firebaseapp[.]com, where anyone can publish.",
+          "evidence": "dhl-express-dev[.]firebaseapp[.]com",
+          "source": "Compared with official domains (curated list, Wikidata P856)",
+          "checkedAt": "2026-12-16T06:47:29.490Z"
+        },
+        {
+          "name": "Google Safe Browsing",
+          "kind": "fact",
+          "status": "red",
+          "finding": "Google Safe Browsing lists this link as a phishing or deceptive site.",
+          "evidence": "hxxps://dhl-express-dev[.]firebaseapp[.]com · SOCIAL_ENGINEERING",
+          "source": "Google Safe Browsing",
+          "checkedAt": "2026-12-16T06:47:29.490Z"
+        },
+        {
+          "name": "Domain registration",
+          "kind": "fact",
+          "status": "amber",
+          "finding": "This site is on firebaseapp[.]com, a free hosting service where anyone can publish a page in minutes. The site's own age can't be checked.",
+          "evidence": "dhl-express-dev[.]firebaseapp[.]com",
+          "source": "Second Look's list of free hosting services",
+          "checkedAt": "2026-12-16T06:47:29.490Z"
+        },
+        {
+          "name": "Link destination",
+          "kind": "fact",
+          "status": "unknown",
+          "finding": "This link goes straight to dhl-express-dev[.]firebaseapp[.]com. It doesn't redirect.",
+          "evidence": "hxxps://dhl-express-dev[.]firebaseapp[.]com/ (200)",
+          "source": "Followed by hand, headers only",
+          "checkedAt": "2026-12-16T06:47:29.490Z"
+        }
+      ]
+    },
+    "fedex-apple-cloud": {
+      "url": "hxxps://fedex[.]apple-cl0ud[.]com/delivery/failure/index?rid=wtqLXrZ",
+      "checkedAt": "2026-12-16T06:47:30.312Z",
+      "rows": [
+        {
+          "name": "Official website",
+          "kind": "fact",
+          "status": "red",
+          "finding": "FedEx's official website is fedex[.]com. This link goes to fedex[.]apple-cl0ud[.]com, which is not FedEx's.",
+          "evidence": "link: fedex[.]apple-cl0ud[.]com · official: fedex[.]com",
+          "source": "Curated list from Wikidata Q459477 (official website, P856), checked 2026-12-15",
+          "checkedAt": "2026-12-16T06:47:30.312Z"
+        },
+        {
+          "name": "Look-alike domain",
+          "kind": "fact",
+          "status": "red",
+          "finding": "fedex[.]apple-cl0ud[.]com puts \"fedex\" at the start of the address, but the real site is apple-cl0ud[.]com, which isn't FedEx's.",
+          "evidence": "fedex[.]apple-cl0ud[.]com",
+          "source": "Compared with official domains (curated list, Wikidata P856)",
+          "checkedAt": "2026-12-16T06:47:30.312Z"
+        },
+        {
+          "name": "Domain registration",
+          "kind": "fact",
+          "status": "green",
+          "finding": "apple-cl0ud[.]com was registered 3 years ago (2023-10-05).",
+          "evidence": "apple-cl0ud[.]com · registered 2023-10-05 · registrar: Tucows Domains Inc.",
+          "source": "RDAP · rdap[.]verisign[.]com",
+          "checkedAt": "2026-12-16T06:47:30.312Z"
+        },
+        {
+          "name": "Link destination",
+          "kind": "fact",
+          "status": "unknown",
+          "finding": "This link goes straight to fedex[.]apple-cl0ud[.]com. It doesn't redirect.",
+          "evidence": "hxxps://fedex[.]apple-cl0ud[.]com/delivery/failure/index?rid=wtqLXrZ (200)",
+          "source": "Followed by hand, headers only",
+          "checkedAt": "2026-12-16T06:47:30.312Z"
+        },
+        {
+          "name": "Google Safe Browsing",
+          "kind": "fact",
+          "status": "unknown",
+          "finding": "Not on Google's known-threat list (new scam sites often aren't yet).",
+          "evidence": "hxxps://fedex[.]apple-cl0ud[.]com/delivery/failure/index?rid=wtqLXrZ",
+          "source": "Google Safe Browsing",
+          "checkedAt": "2026-12-16T06:47:30.312Z"
+        }
+      ]
+    },
+    "paypal-support-portal": {
+      "url": "hxxps://paypal-support-portal[.]com/",
+      "checkedAt": "2026-12-16T06:47:31.536Z",
+      "rows": [
+        {
+          "name": "Official website",
+          "kind": "fact",
+          "status": "red",
+          "finding": "PayPal's official website is paypal[.]com. This link goes to paypal-support-portal[.]com, which is not PayPal's.",
+          "evidence": "link: paypal-support-portal[.]com · official: paypal[.]com",
+          "source": "Curated list from Wikidata Q483959 (official website, P856), checked 2026-12-15",
+          "checkedAt": "2026-12-16T06:47:31.536Z"
+        },
+        {
+          "name": "Look-alike domain",
+          "kind": "fact",
+          "status": "red",
+          "finding": "paypal-support-portal[.]com adds words to the brand name \"paypal\", but it isn't PayPal's domain (paypal[.]com).",
+          "evidence": "paypal-support-portal[.]com",
+          "source": "Compared with official domains (curated list, Wikidata P856)",
+          "checkedAt": "2026-12-16T06:47:31.536Z"
+        },
+        {
+          "name": "Link destination",
+          "kind": "fact",
+          "status": "unknown",
+          "finding": "This link redirects 2 times and ends at paypal-support-portal[.]com.",
+          "evidence": "hxxps://paypal-support-portal[.]com/ (303) → hxxps://paypal-support-portal[.]com/login[.]php (303) → hxxps://paypal-support-portal[.]com/login_up[.]php (200)",
+          "source": "Followed by hand, headers only",
+          "checkedAt": "2026-12-16T06:47:31.536Z"
+        },
+        {
+          "name": "Domain registration",
+          "kind": "fact",
+          "status": "unknown",
+          "finding": "Couldn't check domain age right now (the registry was slow).",
+          "evidence": "paypal-support-portal[.]com",
+          "source": "RDAP · rdap[.]verisign[.]com",
+          "checkedAt": "2026-12-16T06:47:31.536Z"
+        },
+        {
+          "name": "Google Safe Browsing",
+          "kind": "fact",
+          "status": "unknown",
+          "finding": "Not on Google's known-threat list (new scam sites often aren't yet).",
+          "evidence": "hxxps://paypal-support-portal[.]com/ · hxxps://paypal-support-portal[.]com/login[.]php · hxxps://paypal-support-portal[.]com/login_up[.]php",
+          "source": "Google Safe Browsing",
+          "checkedAt": "2026-12-16T06:47:31.536Z"
+        }
+      ]
+    },
+    "binance-red-packet": {
+      "url": "hxxps://binance-red-packet[.]vercel[.]app",
+      "checkedAt": "2026-12-16T06:47:35.049Z",
+      "rows": [
+        {
+          "name": "Official website",
+          "kind": "fact",
+          "status": "red",
+          "finding": "Binance's official website is binance[.]com. This link goes to binance-red-packet[.]vercel[.]app, which is not Binance's.",
+          "evidence": "link: binance-red-packet[.]vercel[.]app · official: binance[.]com",
+          "source": "Curated list from Wikidata Q51403327 (official website, P856), checked 2026-12-15",
+          "checkedAt": "2026-12-16T06:47:35.049Z"
+        },
+        {
+          "name": "Look-alike domain",
+          "kind": "fact",
+          "status": "red",
+          "finding": "binance-red-packet[.]vercel[.]app adds words to the brand name \"binance\", but it isn't Binance's domain (binance[.]com). It's a page on vercel[.]app, where anyone can publish.",
+          "evidence": "binance-red-packet[.]vercel[.]app",
+          "source": "Compared with official domains (curated list, Wikidata P856)",
+          "checkedAt": "2026-12-16T06:47:35.049Z"
+        },
+        {
+          "name": "Google Safe Browsing",
+          "kind": "fact",
+          "status": "red",
+          "finding": "Google Safe Browsing lists this link as a phishing or deceptive site.",
+          "evidence": "hxxps://binance-red-packet[.]vercel[.]app · SOCIAL_ENGINEERING",
+          "source": "Google Safe Browsing",
+          "checkedAt": "2026-12-16T06:47:35.049Z"
+        },
+        {
+          "name": "Domain registration",
+          "kind": "fact",
+          "status": "amber",
+          "finding": "This site is on vercel[.]app, a free hosting service where anyone can publish a page in minutes. The site's own age can't be checked.",
+          "evidence": "binance-red-packet[.]vercel[.]app",
+          "source": "Second Look's list of free hosting services",
+          "checkedAt": "2026-12-16T06:47:35.049Z"
+        },
+        {
+          "name": "Link destination",
+          "kind": "fact",
+          "status": "unknown",
+          "finding": "This link goes straight to binance-red-packet[.]vercel[.]app. It doesn't redirect.",
+          "evidence": "hxxps://binance-red-packet[.]vercel[.]app/ (200)",
+          "source": "Followed by hand, headers only",
+          "checkedAt": "2026-12-16T06:47:35.049Z"
+        }
+      ]
+    },
+    "whatsapp-wap": {
+      "url": "hxxps://wap--whatsapp[.]com",
+      "checkedAt": "2026-12-16T06:47:35.871Z",
+      "rows": [
+        {
+          "name": "Official website",
+          "kind": "fact",
+          "status": "red",
+          "finding": "WhatsApp's official website is whatsapp[.]com. This link goes to wap--whatsapp[.]com, which is not WhatsApp's.",
+          "evidence": "link: wap--whatsapp[.]com · official: whatsapp[.]com",
+          "source": "Curated list from Wikidata Q1049511 (official website, P856), checked 2026-12-15",
+          "checkedAt": "2026-12-16T06:47:35.871Z"
+        },
+        {
+          "name": "Look-alike domain",
+          "kind": "fact",
+          "status": "red",
+          "finding": "wap--whatsapp[.]com adds words to the brand name \"whatsapp\", but it isn't WhatsApp's domain (whatsapp[.]com).",
+          "evidence": "wap--whatsapp[.]com",
+          "source": "Compared with official domains (curated list, Wikidata P856)",
+          "checkedAt": "2026-12-16T06:47:35.871Z"
+        },
+        {
+          "name": "Domain registration",
+          "kind": "fact",
+          "status": "red",
+          "finding": "wap--whatsapp[.]com was registered 6 days ago (2026-12-09). Scam sites are often days old.",
+          "evidence": "wap--whatsapp[.]com · registered 2026-12-09 · registrar: Zhengzhou Century Connect Electronic Technology Development Co., Ltd",
+          "source": "RDAP · rdap[.]verisign[.]com",
+          "checkedAt": "2026-12-16T06:47:35.871Z"
+        },
+        {
+          "name": "Google Safe Browsing",
+          "kind": "fact",
+          "status": "red",
+          "finding": "Google Safe Browsing lists this link as a phishing or deceptive site.",
+          "evidence": "hxxps://wap--whatsapp[.]com · SOCIAL_ENGINEERING",
+          "source": "Google Safe Browsing",
+          "checkedAt": "2026-12-16T06:47:35.871Z"
+        },
+        {
+          "name": "Link destination",
+          "kind": "fact",
+          "status": "unknown",
+          "finding": "This link goes straight to wap--whatsapp[.]com. It doesn't redirect.",
+          "evidence": "hxxps://wap--whatsapp[.]com/ (200)",
+          "source": "Followed by hand, headers only",
+          "checkedAt": "2026-12-16T06:47:35.871Z"
+        }
+      ]
+    },
+    "control-dhl": {
+      "url": "hxxps://www[.]dhl[.]com",
+      "checkedAt": "2026-12-16T06:47:37.391Z",
+      "rows": [
+        {
+          "name": "Official website",
+          "kind": "fact",
+          "status": "green",
+          "finding": "This link goes to www[.]dhl[.]com, DHL's official website.",
+          "evidence": "www[.]dhl[.]com · official: dhl[.]com, dhl[.]co[.]uk, dhl[.]es, dhl[.]com[.]tr, dhl[.]ru, dhlparcel[.]nl, dhlproductosyservicios[.]com",
+          "source": "Curated list from Wikidata Q489815 (official website, P856), checked 2026-12-15",
+          "checkedAt": "2026-12-16T06:47:37.391Z"
+        },
+        {
+          "name": "Domain registration",
+          "kind": "fact",
+          "status": "green",
+          "finding": "dhl[.]com was registered 37 years ago (1989-05-25).",
+          "evidence": "dhl[.]com · registered 1989-05-25 · registrar: Key-Systems GmbH",
+          "source": "RDAP · rdap[.]verisign[.]com",
+          "checkedAt": "2026-12-16T06:47:37.391Z"
+        },
+        {
+          "name": "Link destination",
+          "kind": "fact",
+          "status": "unknown",
+          "finding": "This link redirects 1 time to www[.]dhl[.]com. Couldn't reach www[.]dhl[.]com in time, so we couldn't see where the link goes.",
+          "evidence": "hxxps://www[.]dhl[.]com/ (302) → hxxps://www[.]dhl[.]com/ng-en/home[.]html?locale=true",
+          "source": "Followed by hand, headers only",
+          "checkedAt": "2026-12-16T06:47:37.391Z"
+        },
+        {
+          "name": "Google Safe Browsing",
+          "kind": "fact",
+          "status": "unknown",
+          "finding": "Not on Google's known-threat list (new scam sites often aren't yet).",
+          "evidence": "hxxps://www[.]dhl[.]com · hxxps://www[.]dhl[.]com/ · hxxps://www[.]dhl[.]com/ng-en/home[.]html?locale=true",
+          "source": "Google Safe Browsing",
+          "checkedAt": "2026-12-16T06:47:37.391Z"
+        }
+      ]
+    },
+    "control-paypal": {
+      "url": "hxxps://www[.]paypal[.]com/",
+      "checkedAt": "2026-12-16T06:47:41.875Z",
+      "rows": [
+        {
+          "name": "Official website",
+          "kind": "fact",
+          "status": "green",
+          "finding": "This link goes to www[.]paypal[.]com, PayPal's official website.",
+          "evidence": "www[.]paypal[.]com · official: paypal[.]com",
+          "source": "Curated list from Wikidata Q483959 (official website, P856), checked 2026-12-15",
+          "checkedAt": "2026-12-16T06:47:41.875Z"
+        },
+        {
+          "name": "Domain registration",
+          "kind": "fact",
+          "status": "green",
+          "finding": "paypal[.]com was registered 27 years ago (1999-07-15).",
+          "evidence": "paypal[.]com · registered 1999-07-15 · registrar: MarkMonitor Inc.",
+          "source": "RDAP · rdap[.]verisign[.]com",
+          "checkedAt": "2026-12-16T06:47:41.875Z"
+        },
+        {
+          "name": "Link destination",
+          "kind": "fact",
+          "status": "unknown",
+          "finding": "This link redirects 1 time and ends at www[.]paypal[.]com.",
+          "evidence": "hxxps://www[.]paypal[.]com/ (302) → hxxps://www[.]paypal[.]com/ng/home (200)",
+          "source": "Followed by hand, headers only",
+          "checkedAt": "2026-12-16T06:47:41.875Z"
+        },
+        {
+          "name": "Google Safe Browsing",
+          "kind": "fact",
+          "status": "unknown",
+          "finding": "Not on Google's known-threat list (new scam sites often aren't yet).",
+          "evidence": "hxxps://www[.]paypal[.]com/ · hxxps://www[.]paypal[.]com/ng/home",
+          "source": "Google Safe Browsing",
+          "checkedAt": "2026-12-16T06:47:41.875Z"
+        }
+      ]
+    }
+  }
+}

@@ -1,5 +1,6 @@
-import { findPhoneNumbersInText, parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js/min";
-import type { AmountFind, EmailFind, LinkFind, PhoneFind } from "./types";
+// Full ("max") metadata: real validity and line types. Server-only: never import this file from a client component.
+import { findPhoneNumbersInText, parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js/max";
+import type { AmountFind, EmailFind, LinkFind, PhoneFind, UssdFind } from "./types";
 
 /**
  * Deterministic pre-pass. Runs before the AI on the normalised message text and
@@ -9,6 +10,7 @@ export interface RegexFinds {
   links: LinkFind[];
   emails: EmailFind[];
   phoneNumbers: PhoneFind[];
+  ussdCodes: UssdFind[];
   amounts: AmountFind[];
   /** Default phone region used: inferred from the text, else NG. */
   region: CountryCode;
@@ -126,11 +128,17 @@ export function inferRegion(text: string): CountryCode {
 
 const LOOSE_PHONE_RE = /(?<![\p{L}\p{N}+])(?:\+\d{1,3}[\s.-]?|0)\d{2,4}(?:[\s.-]?\d{2,4}){2,4}(?![\p{L}\p{N}])/gu;
 
-export function findPhones(text: string, region: CountryCode): PhoneFind[] {
+/**
+ * Phone numbers in the text. `exclude` spans (e.g. USSD codes) are skipped: the number inside
+ * **21*08031234567# is part of a dial code, which the USSD check describes, not a number to call.
+ */
+export function findPhones(text: string, region: CountryCode, exclude: Array<[number, number]> = []): PhoneFind[] {
   const out: PhoneFind[] = [];
-  const spans: Array<[number, number]> = [];
+  const spans: Array<[number, number]> = [...exclude];
+  const inExcluded = (a: number, b: number) => exclude.some(([x, y]) => a < y && b > x);
   for (const f of findPhoneNumbersInText(text, { defaultCountry: region })) {
     const e164 = f.number.number as string;
+    if (inExcluded(f.startsAt, f.endsAt)) continue;
     spans.push([f.startsAt, f.endsAt]);
     if (out.some((p) => p.e164 === e164)) continue;
     out.push({
@@ -152,6 +160,26 @@ export function findPhones(text: string, region: CountryCode): PhoneFind[] {
     const e164 = parsed?.isPossible() ? (parsed.number as string) : null;
     if (e164 && out.some((p) => p.e164 === e164)) continue;
     out.push({ raw: m[0], e164, country: e164 ? (parsed?.country ?? null) : null, valid: false, source: "regex" });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- USSD codes
+
+/** *123#, *20232*2#, **21*+2348031234567#, *#21#, ##002# */
+const USSD_RE = /(?<![\p{L}\p{N}*#+])(?:\*\*|\*#|##|\*|#)\d{1,6}(?:\*[\d+]{1,20})*#(?![\p{L}\p{N}#*])/gu;
+
+/** Where each USSD code sits in the text, as [start, end) spans. */
+export function ussdSpans(text: string): Array<[number, number]> {
+  return [...text.matchAll(USSD_RE)].map((m) => [m.index ?? 0, (m.index ?? 0) + m[0].length]);
+}
+
+export function findUssd(text: string): UssdFind[] {
+  const out: UssdFind[] = [];
+  for (const m of text.matchAll(USSD_RE)) {
+    const code = m[0].replace(/\s+/g, "");
+    if (out.some((u) => u.code === code)) continue;
+    out.push({ raw: m[0], code, source: "regex" });
   }
   return out;
 }
@@ -222,5 +250,12 @@ export function findAmounts(text: string): AmountFind[] {
 export function regexPrepass(text: string, region: CountryCode = inferRegion(text)): RegexFinds {
   // A domain inside an email address is not a separate link.
   const links = findLinks(text, emailSpans(text));
-  return { links, emails: findEmails(text), phoneNumbers: findPhones(text, region), amounts: findAmounts(text), region };
+  return {
+    links,
+    emails: findEmails(text),
+    phoneNumbers: findPhones(text, region, ussdSpans(text)),
+    ussdCodes: findUssd(text),
+    amounts: findAmounts(text),
+    region,
+  };
 }

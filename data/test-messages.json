@@ -1,17 +1,29 @@
 {
-  "about": "Made-up messages for testing extraction. All names, brands and numbers are invented; links use the reserved .example TLD (RFC 2606), which can never resolve. Never call the numbers or open the links. Real reported phishing links are swapped in on Day 2 and logged in data/demo/README.md.",
+  "about": "Test messages. The scam texts are made up but use real brand names and real reported phishing links from data/demo/links.json, written as {{demo:<id>}} placeholders and filled in memory only (lib/demo/links.ts); their expected hosts are defanged ([.]) too. Phone numbers are invented (0809 000 000x pattern; +44 7700 900xxx is the UK's reserved drama range). Other links use the reserved .example TLD (RFC 2606). Never call the numbers or open the links. 'Zenara Bank' and 'BrightPath Recruitment' are invented.",
   "messages": [
     {
       "id": "courier-fee",
       "label": "Parcel fee text",
       "chip": true,
-      "text": "SwiftParcel NG: Your package could not be delivered due to an incomplete address. A redelivery fee of ₦850 is required. Pay within 12 hours here: https://swiftparcel-redelivery.example/ng/track?ref=SPN4471 or your parcel will be returned to sender.",
+      "text": "DHL Express: Your package could not be delivered due to an incomplete address. A redelivery fee of ₦850 is required. Pay within 12 hours here: {{demo:dhl-mydhlapp}} or your parcel will be returned to sender.",
       "expect": {
         "language": "en",
         "senderType": "courier",
-        "linkHosts": ["swiftparcel-redelivery.example"],
-        "actions": ["click_link", "pay"],
-        "amounts": [["NGN", 850]],
+        "senderName": "DHL Express",
+        "claimKind": "delivery",
+        "linkHosts": [
+          "mydhlapp[.]com"
+        ],
+        "actions": [
+          "click_link",
+          "pay"
+        ],
+        "amounts": [
+          [
+            "NGN",
+            850
+          ]
+        ],
         "patternsAtLeast": 1
       }
     },
@@ -19,12 +31,18 @@
       "id": "bvn-suspended",
       "label": "BVN suspended alert",
       "chip": true,
-      "text": "Dear Customer, your BVN has been suspended due to incomplete KYC and your account will be restricted in 24hrs. Verify here: bvn-update-portal[.]example/verify to avoid permanent blocking. - Zenara Bank",
+      "text": "Dear Customer, your BVN has been suspended due to incomplete KYC and your account will be restricted in 24hrs. Verify here: gtbank-bvn-update[.]example/verify to avoid permanent blocking. - GTBank",
       "expect": {
         "language": "en",
         "senderType": "bank",
-        "linkHosts": ["bvn-update-portal.example"],
-        "actions": ["click_link"],
+        "senderName": "GTBank",
+        "claimKind": "account_problem",
+        "linkHosts": [
+          "gtbank-bvn-update.example"
+        ],
+        "actions": [
+          "click_link"
+        ],
         "patternsAtLeast": 1
       }
     },
@@ -36,8 +54,18 @@
       "expect": {
         "language": "en",
         "senderType": "bank",
+        "claimKind": "money_received",
         "linkHosts": [],
-        "amounts": [["NGN", 45000], ["NGN", 46210.55]],
+        "amounts": [
+          [
+            "NGN",
+            45000
+          ],
+          [
+            "NGN",
+            46210.55
+          ]
+        ],
         "patternsAtLeast": 0
       }
     },
@@ -49,25 +77,72 @@
       "expect": {
         "language": "pcm",
         "senderType": "family_or_friend",
+        "claimKind": "money_request",
         "linkHosts": [],
-        "phones": ["+2348030000001"],
-        "actions": ["send_money"],
-        "amounts": [[null, 15000]],
-        "patterns": ["new_number", "urgency", "secrecy"]
+        "phones": [
+          "+2348030000001"
+        ],
+        "actions": [
+          "send_money"
+        ],
+        "amounts": [
+          [
+            null,
+            15000
+          ]
+        ],
+        "patterns": [
+          "new_number",
+          "urgency",
+          "secrecy"
+        ]
       }
     },
     {
       "id": "airdrop-prize",
       "label": "Crypto airdrop prize",
       "chip": false,
-      "text": "Congratulations! Your wallet has been selected for the NOVA token airdrop worth $2,500. Claim before midnight at https://nova-airdrop-claim.example/connect - connect your wallet and enter your 12-word recovery phrase to verify ownership.",
+      "text": "Binance: Congratulations! Your wallet has been selected for the Binance red packet airdrop worth $2,500. Claim before midnight at {{demo:binance-red-packet}} - connect your wallet and enter your 12-word recovery phrase to verify ownership.",
       "expect": {
         "language": "en",
         "senderType": "crypto",
-        "linkHosts": ["nova-airdrop-claim.example"],
-        "actions": ["click_link", "share_personal_info"],
-        "amounts": [["USD", 2500]],
-        "patterns": ["prize", "credential_request"]
+        "senderName": "Binance",
+        "claimKind": "prize_or_airdrop",
+        "linkHosts": [
+          "binance-red-packet[.]vercel[.]app"
+        ],
+        "actions": [
+          "click_link",
+          "share_personal_info"
+        ],
+        "amounts": [
+          [
+            "USD",
+            2500
+          ]
+        ],
+        "patterns": [
+          "prize",
+          "credential_request"
+        ]
+      }
+    },
+    {
+      "id": "paypal-limited",
+      "label": "PayPal account limited",
+      "chip": false,
+      "text": "PayPal: We've limited your account because of unusual activity. Confirm your details within 24 hours to restore full access: {{demo:paypal-support-portal}}",
+      "expect": {
+        "language": "en",
+        "senderName": "PayPal",
+        "claimKind": "account_problem",
+        "linkHosts": [
+          "paypal-support-portal[.]com"
+        ],
+        "actions": [
+          "click_link"
+        ],
+        "patternsAtLeast": 1
       }
     },
     {
@@ -78,11 +153,74 @@
       "expect": {
         "language": "en",
         "senderType": "employer",
+        "claimKind": "job_offer",
         "linkHosts": [],
-        "phones": ["+447700900123"],
-        "actions": ["pay"],
-        "amounts": [["USD", 450], ["NGN", 12500]],
+        "phones": [
+          "+447700900123"
+        ],
+        "actions": [
+          "pay"
+        ],
+        "amounts": [
+          [
+            "USD",
+            450
+          ],
+          [
+            "NGN",
+            12500
+          ]
+        ],
         "patternsAtLeast": 1
+      }
+    },
+    {
+      "id": "call-forward",
+      "label": "Call-forwarding reward",
+      "chip": false,
+      "text": "MTN: Congratulations! Your line has won a loyalty reward of ₦50,000. To confirm your reward, dial **21*08090000005# now. Offer ends today.",
+      "expect": {
+        "language": "en",
+        "senderType": "telecom",
+        "senderName": "MTN",
+        "claimKind": "prize_or_airdrop",
+        "linkHosts": [],
+        "ussd": [
+          "**21*08090000005#"
+        ],
+        "actions": [
+          "dial_code"
+        ],
+        "amounts": [
+          [
+            "NGN",
+            50000
+          ]
+        ],
+        "patternsAtLeast": 1
+      }
+    },
+    {
+      "id": "legit-marketing",
+      "label": "Betting promo",
+      "chip": false,
+      "about": "Modelled on a real promo SMS from the phone test: a USSD service code, a link to the company's own domain (Wikidata P856, tracking parameters removed) and prize language. Expected: patterns may show, but no red facts. Phase 3 must not call it a scam.",
+      "text": "Bet9ja: Your weekend bonus is here! Win up to ₦5,000,000 on today's matches. Dial *20232*2# to play or visit http://mybet9ja.com to claim. T&Cs apply. 18+",
+      "expect": {
+        "language": "en",
+        "senderName": "Bet9ja",
+        "claimKind": "marketing",
+        "linkHosts": [
+          "mybet9ja.com"
+        ],
+        "ussd": [
+          "*20232*2#"
+        ],
+        "actions": [
+          "dial_code"
+        ],
+        "patternsAtMost": 3,
+        "noRedFacts": true
       }
     },
     {
@@ -93,9 +231,11 @@
       "expect": {
         "language": "en",
         "senderType": "bank",
+        "claimKind": "routine_info",
         "linkHosts": [],
         "actions": [],
-        "patternsAtMost": 0
+        "patternsAtMost": 0,
+        "noRedFacts": true
       }
     },
     {
@@ -107,8 +247,11 @@
         "language": "en",
         "senderType": "family_or_friend",
         "linkHosts": [],
-        "actions": ["reply"],
-        "patternsAtMost": 0
+        "actions": [
+          "reply"
+        ],
+        "patternsAtMost": 0,
+        "noRedFacts": true
       }
     }
   ],

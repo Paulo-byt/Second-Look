@@ -31,19 +31,23 @@ async function expectError(req: Request, status: number) {
 }
 
 describe("POST /api/check: valid input", () => {
-  it("returns the Phase 1 response shape for JSON text (AI off in tests, so regex-only)", async () => {
+  it("returns the response shape with real evidence rows (AI and network off in tests)", async () => {
     const res = await POST(json({ text: "  Your parcel is on hold, pay $1.99 at parcel-fee.example/pay  " }));
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
     const body = await res.json();
 
-    // Checks and verdict come in Phase 2/3: nothing is invented meanwhile.
+    // The verdict comes in Phase 3: nothing is invented meanwhile.
     expect(body.verdict === null || VERDICTS.includes(body.verdict)).toBe(true);
     expect(body.verdict).toBeNull();
     expect(body.summary).toBeNull();
     expect(body.whatToDo).toEqual([]);
-    expect(body.evidence).toEqual([]);
+    // Tools ran on the link. Offline, network checks are honest "unknown"s; the reserved
+    // .example name is a red fact without any network.
+    expect(body.evidence.length).toBeGreaterThan(0);
     expect(body.evidence.every(isToolResult)).toBe(true);
+    expect(body.evidence[0]).toMatchObject({ name: "Domain registration", kind: "fact", status: "red" });
+    for (const r of body.evidence.slice(1)) expect(r.status).not.toBe("red");
     expect(body).not.toHaveProperty("mock");
 
     expect(body.aiStatus).toBe("busy");

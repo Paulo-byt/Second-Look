@@ -1,8 +1,8 @@
-import { parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js/min";
+import { parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js/max";
 import type { Highlight } from "@/lib/check/types";
-import { deobfuscateLink, findPhones, hostOf, type RegexFinds } from "./regex";
+import { deobfuscateLink, findPhones, hostOf, ussdSpans, type RegexFinds } from "./regex";
 import type { AiExtraction } from "./schema";
-import type { AmountFind, Claims, EmailFind, LinkFind, PatternFind, PhoneFind } from "./types";
+import type { AmountFind, Claims, EmailFind, LinkFind, PatternFind, PhoneFind, UssdFind } from "./types";
 
 const MAX_HIGHLIGHTS = 10;
 const MAX_QUOTE = 300;
@@ -33,12 +33,16 @@ function mergeLinks(text: string, regex: LinkFind[], ai: string[]): LinkFind[] {
 function mergePhones(text: string, regex: PhoneFind[], ai: string[], region: CountryCode, aiRegion: string | null): PhoneFind[] {
   const out = regex.map((p) => ({ ...p }));
   // A clear country hint from the AI can reveal local-format numbers the default region missed.
+  const ussd = ussdSpans(text);
   if (aiRegion && aiRegion !== region) {
-    for (const p of findPhones(text, aiRegion as CountryCode)) {
+    for (const p of findPhones(text, aiRegion as CountryCode, ussd)) {
       if (p.e164 && !out.some((o) => o.e164 === p.e164 || digits(o.raw) === digits(p.raw))) out.push(p);
     }
   }
-  const textDigits = digits(text);
+  // Digits inside dial codes don't count: the USSD check covers a number in **21*<number>#.
+  let outsideUssd = text;
+  for (const [a, b] of ussd) outsideUssd = outsideUssd.slice(0, a) + " ".repeat(b - a) + outsideUssd.slice(b);
+  const textDigits = digits(outsideUssd);
   for (const raw of ai) {
     const parsed = parsePhoneNumberFromString(raw, (aiRegion as CountryCode) || region);
     const e164 = parsed?.isPossible() ? (parsed.number as string) : null;
@@ -69,6 +73,24 @@ function mergeEmails(text: string, regex: EmailFind[], ai: string[]): EmailFind[
   return out;
 }
 
+function mergeUssd(text: string, regex: UssdFind[], ai: string[]): UssdFind[] {
+  const out = regex.map((u) => ({ ...u }));
+  const squashed = text.replace(/\s+/g, "");
+  for (const raw of ai) {
+    const code = raw.replace(/\s+/g, "");
+    if (!/^[*#][\d*#+]*#$/.test(code)) continue;
+    const match = out.find((u) => u.code === code);
+    if (match) {
+      if (match.source === "regex") match.source = "both";
+      continue;
+    }
+    // AI-only codes must really be in the message (rule g).
+    if (!squashed.includes(code)) continue;
+    out.push({ raw: text.includes(raw) ? raw : code, code, source: "ai" });
+  }
+  return out;
+}
+
 function mergeAmounts(text: string, regex: AmountFind[], ai: AiExtraction["amounts"]): AmountFind[] {
   const out = regex.map((a) => ({ ...a }));
   for (const a of ai) {
@@ -90,6 +112,7 @@ function mergeAmounts(text: string, regex: AmountFind[], ai: AiExtraction["amoun
 function evidenceRefFor(quote: string, claims: Claims): string | undefined {
   const q = quote.toLowerCase();
   if (claims.links.some((l) => q.includes(l.raw.toLowerCase()) || l.raw.toLowerCase().includes(q))) return "link-follower";
+  if (claims.ussdCodes.some((u) => q.includes(u.raw.toLowerCase()))) return "ussd-code";
   if (claims.phoneNumbers.some((p) => q.includes(p.raw.toLowerCase()))) return "phone-number";
   if (claims.patterns.some((p) => q.includes(p.quote.toLowerCase()) || p.quote.toLowerCase().includes(q))) return "warning-patterns";
   return undefined;
@@ -130,6 +153,7 @@ export function mergeExtraction(
   const claims: Claims = {
     language: LANG_RE.test(language) ? language : "und",
     channelGuess: ai.channelGuess,
+    claimKind: ai.claimKind,
     claimedSender: {
       name: ai.claimedSender.name?.trim().slice(0, 80) || null,
       type: ai.claimedSender.type,
@@ -137,6 +161,7 @@ export function mergeExtraction(
     },
     links: mergeLinks(text, finds.links, ai.links),
     phoneNumbers: mergePhones(text, finds.phoneNumbers, ai.phoneNumbers, finds.region, countryHint),
+    ussdCodes: mergeUssd(text, finds.ussdCodes, ai.ussdCodes),
     emails: mergeEmails(text, finds.emails, ai.emails),
     amounts: mergeAmounts(text, finds.amounts, ai.amounts),
     requestedActions: [...new Set(ai.requestedActions)],
@@ -155,9 +180,11 @@ export function regexOnlyClaims(finds: RegexFinds): Claims {
   return {
     language: "und",
     channelGuess: "unknown",
+    claimKind: null,
     claimedSender: { name: null, type: "unknown", countryHint: null },
     links: finds.links,
     phoneNumbers: finds.phoneNumbers,
+    ussdCodes: finds.ussdCodes,
     emails: finds.emails,
     amounts: finds.amounts,
     requestedActions: [],

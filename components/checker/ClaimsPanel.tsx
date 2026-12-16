@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 import type { Claims } from "@/lib/extract/types";
 import { cx } from "@/lib/cx";
+import { displayRawLink } from "@/lib/net/url";
 import {
   ACTION_LABEL,
   CHANNEL_LABEL,
+  CLAIM_KIND_LABEL,
   countryName,
   formatAmount,
   languageName,
@@ -40,7 +42,7 @@ export function ClaimsPanel({ claims, aiOk, className, style }: { claims: Claims
       <h2 id="claims-heading" className="text-[1.375rem] font-semibold tracking-heading">
         What this message claims
       </h2>
-      <p className="mt-2 text-base text-muted">Read from the message. Nothing here has been checked yet.</p>
+      <p className="mt-2 text-base text-muted">Read from the message. The evidence below checks it.</p>
 
       <dl className="mt-6">
         <Row label="Says it's from">
@@ -54,6 +56,8 @@ export function ClaimsPanel({ claims, aiOk, className, style }: { claims: Claims
             <NeedsAi />
           )}
         </Row>
+
+        <Row label="What it's about">{claims.claimKind ? CLAIM_KIND_LABEL[claims.claimKind] : <NeedsAi />}</Row>
 
         <Row label="Asks you to">
           {!aiOk ? (
@@ -76,8 +80,8 @@ export function ClaimsPanel({ claims, aiOk, className, style }: { claims: Claims
             <ul className="space-y-2">
               {claims.links.map((l) => (
                 <li key={l.raw} className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  {/* Plain text on purpose: never a clickable link (rule a). */}
-                  <Mono>{l.raw}</Mono>
+                  {/* Plain text on purpose: never a clickable link (rule a). Tracking parameters removed. */}
+                  <Mono>{displayRawLink(l.raw)}</Mono>
                   {l.obfuscated && (
                     <span className="flex items-center gap-2 text-[0.875rem] text-muted">
                       <Tag tone="amber">Disguised</Tag>
@@ -112,6 +116,18 @@ export function ClaimsPanel({ claims, aiOk, className, style }: { claims: Claims
             <None />
           )}
         </Row>
+
+        {claims.ussdCodes.length > 0 && (
+          <Row label="Codes to dial">
+            <ul className="flex flex-wrap gap-x-5 gap-y-2">
+              {claims.ussdCodes.map((u) => (
+                <li key={u.code}>
+                  <Mono>{u.code}</Mono>
+                </li>
+              ))}
+            </ul>
+          </Row>
+        )}
 
         {claims.emails.length > 0 && (
           <Row label="Emails">

@@ -1,54 +1,30 @@
 {
-  "promptVersion": "extract-v4",
+  "promptVersion": "extract-v6",
+  "defanged": true,
   "entries": {
     "courier-fee": {
-      "verdict": null,
-      "summary": null,
-      "whatToDo": [],
-      "language": "en",
-      "evidence": [],
-      "highlights": [
-        {
-          "quote": "Pay within 12 hours",
-          "status": "amber",
-          "reason": "Creates artificial urgency",
-          "evidenceRef": "warning-patterns"
-        },
-        {
-          "quote": "A redelivery fee of ₦850 is required.",
-          "status": "red",
-          "reason": "Demands unexpected payment",
-          "evidenceRef": "warning-patterns"
-        },
-        {
-          "quote": "https://swiftparcel-redelivery.example/ng/track?ref=SPN4471",
-          "status": "red",
-          "reason": "Suspicious delivery link",
-          "evidenceRef": "link-follower"
-        }
-      ],
-      "message": {
-        "text": "SwiftParcel NG: Your package could not be delivered due to an incomplete address. A redelivery fee of ₦850 is required. Pay within 12 hours here: https://swiftparcel-redelivery.example/ng/track?ref=SPN4471 or your parcel will be returned to sender.",
-        "source": "text"
-      },
+      "messageText": "DHL Express: Your package could not be delivered due to an incomplete address. A redelivery fee of ₦850 is required. Pay within 12 hours here: hxxps://mydhlapp[.]com or your parcel will be returned to sender.",
+      "source": "text",
       "claims": {
         "language": "en",
         "channelGuess": "sms",
+        "claimKind": "delivery",
         "claimedSender": {
-          "name": "SwiftParcel NG",
+          "name": "DHL Express",
           "type": "courier",
           "countryHint": "NG"
         },
         "links": [
           {
-            "raw": "https://swiftparcel-redelivery.example/ng/track?ref=SPN4471",
-            "url": "https://swiftparcel-redelivery.example/ng/track?ref=SPN4471",
-            "host": "swiftparcel-redelivery.example",
+            "raw": "hxxps://mydhlapp[.]com",
+            "url": "hxxps://mydhlapp[.]com",
+            "host": "mydhlapp[.]com",
             "obfuscated": false,
             "source": "both"
           }
         ],
         "phoneNumbers": [],
+        "ussdCodes": [],
         "emails": [],
         "amounts": [
           {
@@ -73,61 +49,52 @@
           }
         ]
       },
-      "aiStatus": "ok"
-    },
-    "bvn-suspended": {
-      "verdict": null,
-      "summary": null,
-      "whatToDo": [],
-      "language": "en",
-      "evidence": [],
       "highlights": [
         {
-          "quote": "your BVN has been suspended",
+          "quote": "A redelivery fee of ₦850 is required.",
           "status": "red",
-          "reason": "False account suspension claim"
-        },
-        {
-          "quote": "your account will be restricted in 24hrs",
-          "status": "amber",
-          "reason": "Creates artificial urgency",
+          "reason": "Asks for unexpected payment",
           "evidenceRef": "warning-patterns"
         },
         {
-          "quote": "Verify here: bvn-update-portal[.]example/verify",
+          "quote": "hxxps://mydhlapp[.]com",
           "status": "red",
-          "reason": "Suspicious link to external portal",
+          "reason": "Suspicious delivery link",
           "evidenceRef": "link-follower"
         },
         {
-          "quote": "avoid permanent blocking",
+          "quote": "Pay within 12 hours",
           "status": "amber",
-          "reason": "Threatening language",
+          "reason": "Creates artificial urgency",
           "evidenceRef": "warning-patterns"
         }
       ],
-      "message": {
-        "text": "Dear Customer, your BVN has been suspended due to incomplete KYC and your account will be restricted in 24hrs. Verify here: bvn-update-portal[.]example/verify to avoid permanent blocking. - Zenara Bank",
-        "source": "text"
-      },
+      "aiStatus": "ok",
+      "model": "gemini-3.5-flash-lite"
+    },
+    "bvn-suspended": {
+      "messageText": "Dear Customer, your BVN has been suspended due to incomplete KYC and your account will be restricted in 24hrs. Verify here: gtbank-bvn-update[[.]]example/verify to avoid permanent blocking. - GTBank",
+      "source": "text",
       "claims": {
         "language": "en",
         "channelGuess": "sms",
+        "claimKind": "account_problem",
         "claimedSender": {
-          "name": "Zenara Bank",
+          "name": "GTBank",
           "type": "bank",
           "countryHint": "NG"
         },
         "links": [
           {
-            "raw": "bvn-update-portal[.]example/verify",
-            "url": "bvn-update-portal.example/verify",
-            "host": "bvn-update-portal.example",
+            "raw": "gtbank-bvn-update[[.]]example/verify",
+            "url": "gtbank-bvn-update[.]example/verify",
+            "host": "gtbank-bvn-update[.]example",
             "obfuscated": true,
             "source": "both"
           }
         ],
         "phoneNumbers": [],
+        "ussdCodes": [],
         "emails": [],
         "amounts": [],
         "requestedActions": [
@@ -137,58 +104,47 @@
         "patterns": [
           {
             "type": "urgency",
-            "quote": "your account will be restricted in 24hrs"
+            "quote": "restricted in 24hrs"
           },
           {
             "type": "threat",
-            "quote": "to avoid permanent blocking"
+            "quote": "permanent blocking"
           },
           {
             "type": "impersonation",
-            "quote": "Zenara Bank"
+            "quote": "GTBank"
           }
         ]
       },
-      "aiStatus": "ok"
-    },
-    "mum-new-number": {
-      "verdict": null,
-      "summary": null,
-      "whatToDo": [],
-      "language": "pcm",
-      "evidence": [],
       "highlights": [
         {
-          "quote": "new number",
-          "status": "amber",
-          "reason": "Unexpected new contact method",
-          "evidenceRef": "warning-patterns"
-        },
-        {
-          "quote": "15k sharp sharp",
+          "quote": "your BVN has been suspended",
           "status": "red",
-          "reason": "Request for money"
+          "reason": "False account suspension claim"
         },
         {
-          "quote": "urgent matter",
+          "quote": "restricted in 24hrs",
           "status": "amber",
-          "reason": "Creates false sense of urgency",
+          "reason": "Creates false urgency",
           "evidenceRef": "warning-patterns"
         },
         {
-          "quote": "No tell your papa",
+          "quote": "gtbank-bvn-update[[.]]example/verify",
           "status": "red",
-          "reason": "Asks for secrecy",
-          "evidenceRef": "warning-patterns"
+          "reason": "Suspicious phishing link",
+          "evidenceRef": "link-follower"
         }
       ],
-      "message": {
-        "text": "Na Mummy dey talk o. My phone don spoil, na this my new number. Abeg send me 15k sharp sharp for one urgent matter, I go explain later. No tell your papa. Send am to Opay 0803 000 0001.",
-        "source": "text"
-      },
+      "aiStatus": "ok",
+      "model": "gemini-3.5-flash-lite"
+    },
+    "mum-new-number": {
+      "messageText": "Na Mummy dey talk o. My phone don spoil, na this my new number. Abeg send me 15k sharp sharp for one urgent matter, I go explain later. No tell your papa. Send am to Opay 0803 000 0001.",
+      "source": "text",
       "claims": {
         "language": "pcm",
         "channelGuess": "sms",
+        "claimKind": "money_request",
         "claimedSender": {
           "name": "Mummy",
           "type": "family_or_friend",
@@ -204,6 +160,7 @@
             "source": "both"
           }
         ],
+        "ussdCodes": [],
         "emails": [],
         "amounts": [
           {
@@ -223,43 +180,43 @@
           },
           {
             "type": "urgency",
-            "quote": "urgent matter"
+            "quote": "sharp sharp for one urgent matter"
           },
           {
             "type": "secrecy",
-            "quote": "No tell your papa"
+            "quote": "No tell your papa."
           }
         ]
       },
-      "aiStatus": "ok"
-    },
-    "job-upfront-fee": {
-      "verdict": null,
-      "summary": null,
-      "whatToDo": [],
-      "language": "en",
-      "evidence": [],
       "highlights": [
         {
-          "quote": "pay a one-time training fee of ₦12,500",
-          "status": "red",
-          "reason": "Asks for upfront payment for a job",
+          "quote": "My phone don spoil, na this my new number.",
+          "status": "amber",
+          "reason": "Claims to be using a new number",
           "evidenceRef": "warning-patterns"
         },
         {
-          "quote": "no experience needed",
+          "quote": "send me 15k sharp sharp",
+          "status": "red",
+          "reason": "Demands money urgently"
+        },
+        {
+          "quote": "No tell your papa.",
           "status": "amber",
-          "reason": "Suspiciously easy job offer",
+          "reason": "Asks for secrecy",
           "evidenceRef": "warning-patterns"
         }
       ],
-      "message": {
-        "text": "Hello, I'm Grace from BrightPath Recruitment. You have been shortlisted for a remote data entry role paying $450 weekly, no experience needed. To secure your slot, pay a one-time training fee of ₦12,500 today. Chat with HR on WhatsApp: +44 7700 900123.",
-        "source": "text"
-      },
+      "aiStatus": "ok",
+      "model": "gemini-3.5-flash-lite"
+    },
+    "job-upfront-fee": {
+      "messageText": "Hello, I'm Grace from BrightPath Recruitment. You have been shortlisted for a remote data entry role paying $450 weekly, no experience needed. To secure your slot, pay a one-time training fee of ₦12,500 today. Chat with HR on WhatsApp: +44 7700 900123.",
+      "source": "text",
       "claims": {
         "language": "en",
         "channelGuess": "unknown",
+        "claimKind": "job_offer",
         "claimedSender": {
           "name": "BrightPath Recruitment",
           "type": "employer",
@@ -275,6 +232,7 @@
             "source": "both"
           }
         ],
+        "ussdCodes": [],
         "emails": [],
         "amounts": [
           {
@@ -291,21 +249,46 @@
           }
         ],
         "requestedActions": [
-          "pay",
-          "call_number"
+          "call_number",
+          "pay"
         ],
         "patterns": [
           {
             "type": "too_good_to_be_true",
-            "quote": "remote data entry role paying $450 weekly, no experience needed"
+            "quote": "no experience needed"
           },
           {
             "type": "payment_redirect",
-            "quote": "pay a one-time training fee of ₦12,500 today"
+            "quote": "pay a one-time training fee of ₦12,500"
+          },
+          {
+            "type": "urgency",
+            "quote": "today"
           }
         ]
       },
-      "aiStatus": "ok"
+      "highlights": [
+        {
+          "quote": "pay a one-time training fee of ₦12,500",
+          "status": "red",
+          "reason": "Jobs should not require a fee",
+          "evidenceRef": "warning-patterns"
+        },
+        {
+          "quote": "no experience needed",
+          "status": "amber",
+          "reason": "Unrealistic job offer",
+          "evidenceRef": "warning-patterns"
+        },
+        {
+          "quote": "+44 7700 900123",
+          "status": "amber",
+          "reason": "Contact via foreign number",
+          "evidenceRef": "phone-number"
+        }
+      ],
+      "aiStatus": "ok",
+      "model": "gemini-3.5-flash-lite"
     }
   }
 }

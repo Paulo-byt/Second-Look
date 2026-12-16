@@ -12,6 +12,8 @@
     "test:watch": "vitest",
     "eval:extract": "vitest run --config vitest.live.config.mts eval-extract",
     "cache:examples": "vitest run --config vitest.live.config.mts cache-examples",
+    "eval:tools": "vitest run --config vitest.live.config.mts eval-tools",
+    "snapshot:demo": "vitest run --config vitest.live.config.mts snapshot-demo",
     "models": "node scripts/list-models.mjs"
   },
   "dependencies": {
