@@ -49,9 +49,9 @@ export const SCAMS: readonly ScamEntry[] = [
     id: "account-suspension",
     type: "account_suspension",
     title: SCAM_TYPE_LABEL.account_suspension,
-    summary: "Your bank account, BVN or NIN is “suspended” unless you verify through a link today.",
+    summary: "Your bank or payment account, BVN or NIN is “suspended” or “limited” unless you verify through a link today.",
     how: [
-      "A message names your bank and says your account, BVN or NIN is blocked or incomplete.",
+      "A message names your bank or payment app and says your account, BVN or NIN is blocked, limited or incomplete.",
       "It threatens permanent restriction within hours.",
       "The “verify” link collects your login, card or OTP.",
     ],
@@ -62,7 +62,7 @@ export const SCAMS: readonly ScamEntry[] = [
       "Never share an OTP, PIN or password. No real bank asks for it.",
     ],
     tags: ["Banking", "Codes & logins"],
-    exampleId: "bvn-suspended",
+    exampleId: "paypal-limited",
   },
   {
     id: "fake-credit-alert",

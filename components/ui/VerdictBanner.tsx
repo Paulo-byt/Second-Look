@@ -74,12 +74,18 @@ export function VerdictBanner({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <Eyebrow className="text-muted">Verdict</Eyebrow>
             {quick && (
-              <Tag tone="outline">
-                <Zap aria-hidden className="size-3" />
+              <Tag tone="outline" className="h-auto min-h-6 py-0.5 whitespace-normal">
+                <Zap aria-hidden className="size-3 shrink-0" />
                 {quick === "limit" ? "Quick check: the AI is out for today" : "Quick check: the AI was busy"}
               </Tag>
             )}
-            {checkedAt && <Tag tone="outline">Stored example · checked on {formatDay(checkedAt)}</Tag>}
+            {checkedAt && (
+              <Tag tone="outline" className="h-auto min-h-6 py-0.5 whitespace-normal">
+                <span className="sr-only">Stored example, checked on </span>
+                <span aria-hidden>Example · </span>
+                {formatDay(checkedAt)}
+              </Tag>
+            )}
           </div>
           <h2 id={labelId} className={cx("mt-2 text-[2.25rem] font-semibold leading-none tracking-display text-balance sm:text-[3.25rem]", s.text)}>
             {VERDICT_LABEL[verdict]}

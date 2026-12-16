@@ -10,7 +10,7 @@ export default function GlobalError({ retry }: { error: unknown; retry: () => vo
   return (
     <html lang="en">
       <body className="min-h-dvh">
-        <main className="mx-auto w-full max-w-hero px-5 pt-24 pb-16 text-center sm:px-8 sm:pt-32">
+        <main className="mx-auto w-full max-w-hero px-5 pt-24 pb-16 text-center text-balance sm:px-8 sm:pt-32">
           <h1 className="text-display text-balance">Something went wrong.</h1>
           <p className="mx-auto mt-6 max-w-[34rem] text-lg leading-relaxed text-muted text-pretty">
             Nothing you pasted was stored. Try again in a moment.

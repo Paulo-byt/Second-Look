@@ -5,19 +5,21 @@ import { Limits } from "@/components/site/Limits";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { brand, splitTagline } from "@/lib/brand";
-import { SAMPLE_EXAMPLE_ID, storedExample } from "@/lib/check/example-cache";
+import { SAMPLE_EXAMPLE_ID, storedExample, storedExampleDefanged } from "@/lib/check/example-cache";
 import { botUsername } from "@/lib/site";
 
 export default function Home() {
   const { lead, accent } = splitTagline();
   const bot = botUsername();
-  const sample = storedExample(SAMPLE_EXAMPLE_ID);
+  // Panels show the stored result defanged; the bot preview defangs in its own formatter.
+  const sample = storedExampleDefanged(SAMPLE_EXAMPLE_ID);
+  const botSample = storedExample(SAMPLE_EXAMPLE_ID);
 
   return (
     <>
       <SiteHeader />
       <main id="main">
-        <section className="mx-auto w-full max-w-hero px-5 pt-10 pb-10 text-center sm:px-8 sm:pt-16 sm:pb-12">
+        <section className="mx-auto w-full max-w-hero px-5 pt-10 pb-10 text-center text-balance sm:px-8 sm:pt-16 sm:pb-12">
           <h1 className="text-display text-balance">
             {lead}
             {accent && <em className="font-serif font-normal tracking-serif">{accent}</em>}
@@ -30,7 +32,7 @@ export default function Home() {
         <FactVsPattern sample={sample} />
         <StatsStrip />
         <ScamTeaser />
-        <TelegramSection username={bot} sample={sample} />
+        <TelegramSection username={bot} sample={botSample} />
         <FaqPreview />
         <Limits />
       </main>

@@ -35,8 +35,8 @@
     {
       "id": "bvn-suspended",
       "label": "BVN suspended alert",
-      "chip": true,
-      "guide": true,
+      "chip": false,
+      "guide": false,
       "text": "Dear Customer, your BVN has been suspended due to incomplete KYC and your account will be restricted in 24hrs. Verify here: gtbank-bvn-update[.]example/verify to avoid permanent blocking. - GTBank",
       "expect": {
         "language": "en",
@@ -142,9 +142,9 @@
     },
     {
       "id": "paypal-limited",
-      "label": "PayPal account limited",
-      "chip": false,
-      "guide": false,
+      "label": "Account limited alert",
+      "chip": true,
+      "guide": true,
       "text": "PayPal: We've limited your account because of unusual activity. Confirm your details within 24 hours to restore full access: {{demo:paypal-support-portal}}",
       "expect": {
         "language": "en",

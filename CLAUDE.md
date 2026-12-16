@@ -150,7 +150,11 @@ j) **Keep dev-server RAM low** (machine has ~8 GB). No heavy dependencies withou
   quote, a name, a number or an evidence line. Nothing uploaded.
 - Content lives in `lib/content/` (scams, FAQ + FAQPage data, checks). Every claim on a page must
   match what the app does. The stats strip comes only from `data/demo/snapshot.json`.
-- The home page's sample data is a stored example with `.example` links only (`SAMPLE_EXAMPLE_ID`).
+- The home page's sample data is the real DHL stored example (`SAMPLE_EXAMPLE_ID`), shown through
+  `storedExampleDefanged()` (reported phishing hosts defanged, official sites readable). No
+  `.example` domain anywhere a visitor sees, except the labelled `/styleguide` specimens.
+- A chip loads its text into the box AND runs it. `CACHE_ONLY=<id> npm run cache:examples` reruns
+  one example and keeps the rest (and their dates).
 - Page fade only on client navigations (`PageFade`): the first paint never waits for a fade.
 
 ## Design system: "forensic night"

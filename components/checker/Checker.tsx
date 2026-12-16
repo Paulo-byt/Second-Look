@@ -82,11 +82,19 @@ export function Checker() {
     idle(() => void loadResultView());
   }, []);
 
+  // A check started: bring its status card up to just under the sticky nav, and move focus to
+  // the result (which also closes a phone's keyboard, so the scroll isn't cut short by a resize).
   const [run, setRun] = useState(0);
   useEffect(() => {
     if (!run) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    resultsRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    const el = resultsRef.current;
+    if (el) {
+      el.focus({ preventScroll: true });
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const nav = document.querySelector<HTMLElement>("[data-site-nav]");
+      const top = el.getBoundingClientRect().top + window.scrollY - (nav?.offsetHeight ?? 64) - 16;
+      window.scrollTo({ top: Math.max(0, top), behavior: reduce ? "auto" : "smooth" });
+    }
     const t = setTimeout(() => setState((s) => (s.phase === "streaming" && !s.view.message ? { ...s, slow: true } : s)), SLOW_AFTER_MS);
     return () => clearTimeout(t);
   }, [run]);
@@ -135,12 +143,28 @@ export function Checker() {
     void check(message, image);
   }
 
-  /** Example chips: fill the box. From the limit notice they also run (stored, so they don't count). */
-  function pickExample(exampleText: string, run = false) {
+  /**
+   * Example chips: one tap loads the example into the box (so you see what was checked) and runs
+   * it. Its stored result replays, so it doesn't use the AI or count towards the limit.
+   */
+  function pickExample(exampleText: string) {
     setText(exampleText);
     setImage(null);
     setFieldError(null);
-    if (run) void check(exampleText, null);
+    void check(exampleText, null);
+  }
+
+  /** "Check another message": clear the box and the result, back to an empty checker. */
+  function checkAnother() {
+    abortRef.current?.abort();
+    setState({ phase: "idle" });
+    setSubmitted(undefined);
+    setText("");
+    setImage(null);
+    setFieldError(null);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    formRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+    textareaRef.current?.focus({ preventScroll: true });
   }
 
   async function check(message: string, image: File | null) {
@@ -310,11 +334,11 @@ export function Checker() {
       </div>
 
       <div className="mx-auto w-full max-w-[60rem] px-5 sm:px-8">
-        <div className="mt-10 text-center">
+        <div className="mt-10 text-center text-balance">
           <Eyebrow>Try an example</Eyebrow>
-          <div className="mt-4 flex flex-wrap justify-center gap-2.5">
+          <div className="mx-auto mt-4 grid max-w-[30rem] grid-cols-2 gap-2.5 sm:flex sm:max-w-none sm:flex-wrap sm:justify-center">
             {CHIP_EXAMPLES.map((ex) => (
-              <Chip key={ex.label} onClick={() => pickExample(ex.text)}>
+              <Chip key={ex.label} onClick={() => pickExample(ex.text)} className="justify-center px-3! py-2 text-center leading-snug whitespace-normal! sm:px-4!">
                 {ex.label}
               </Chip>
             ))}
@@ -322,7 +346,7 @@ export function Checker() {
         </div>
       </div>
 
-      <div ref={resultsRef} className="mx-auto w-full max-w-page scroll-mt-6 px-5 sm:px-8">
+      <div className="mx-auto w-full max-w-page px-5 sm:px-8">
         <p role="status" className="sr-only">
           {loading && "Checking the message."}
           {state.phase === "streaming" && state.view.verdict && `Verdict: ${state.view.verdict.verdict.replace(/_/g, " ")}.`}
@@ -330,7 +354,7 @@ export function Checker() {
           {(state.phase === "error" || state.phase === "limited") && state.error}
         </p>
         {state.phase !== "idle" && (
-          <div className="pt-16 sm:pt-20" aria-busy={loading}>
+          <div ref={resultsRef} tabIndex={-1} aria-label="Result" aria-busy={loading} className="mt-16 outline-none sm:mt-20">
             {state.phase === "error" && (
               <StateNotice eyebrow="Check stopped" title="That check didn't finish" body={state.error}>
                 <Button variant="secondary" onClick={() => formRef.current?.requestSubmit()}>
@@ -348,14 +372,14 @@ export function Checker() {
                 <p className="w-full text-base text-text-2">Meanwhile, these stored examples don&apos;t count towards the limit:</p>
                 <div className="flex flex-wrap gap-2.5">
                   {CHIP_EXAMPLES.map((ex) => (
-                    <Chip key={ex.label} onClick={() => pickExample(ex.text, true)}>
+                    <Chip key={ex.label} onClick={() => pickExample(ex.text)}>
                       {ex.label}
                     </Chip>
                   ))}
                 </div>
               </StateNotice>
             )}
-            {state.phase === "streaming" && <ResultView key={run} view={state.view} slow={state.slow} pending={submitted} />}
+            {state.phase === "streaming" && <ResultView key={run} view={state.view} slow={state.slow} pending={submitted} onAnother={checkAnother} />}
           </div>
         )}
       </div>

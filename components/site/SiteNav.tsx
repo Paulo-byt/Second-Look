@@ -15,7 +15,8 @@ const quietLink =
 
 /**
  * Minimal nav: four quiet text links and one solid light pill. Transparent at the top of the
- * page; once you scroll, a compact blurred surface with a hairline border. On small screens the
+ * page; once you scroll, a blurred surface with a hairline border. Its height never changes, so
+ * nothing below it moves while you scroll. On small screens the
  * links move into a sheet (a modal <dialog>: focus stays inside, Esc closes it).
  */
 export function SiteNav({ telegram = false }: { telegram?: boolean }) {
@@ -70,16 +71,17 @@ export function SiteNav({ telegram = false }: { telegram?: boolean }) {
 
   return (
     <header
+      data-site-nav
       data-scrolled={scrolled || undefined}
       className={cx(
-        "sticky top-0 z-40 border-b transition-[background-color,border-color,backdrop-filter] duration-200 ease-out-soft",
+        "sticky top-0 z-40 border-b transition-[background-color,border-color] duration-200 ease-out-soft",
         scrolled ? "border-hairline bg-bg/80 backdrop-blur-md" : "border-transparent bg-transparent",
       )}
     >
       <div
         className={cx(
-          "mx-auto flex w-full max-w-page items-center justify-between gap-4 px-5 transition-[height] duration-200 ease-out-soft sm:px-8",
-          scrolled ? "h-14 sm:h-16" : "h-16 sm:h-20",
+          // One fixed height: a nav that shrinks on scroll shifts the whole page under it.
+          "mx-auto flex h-16 w-full max-w-page items-center justify-between gap-4 px-5 sm:px-8",
         )}
       >
         <Link href="/" data-home-link className="-mx-2 flex min-h-11 items-center gap-2.5 rounded-control px-2" aria-label={`${brand.name}, home`}>

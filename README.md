@@ -23,7 +23,7 @@ Every card says whether it is a **verified fact** (checked against an outside so
 
 Messages are processed in memory and never stored or logged.
 
-> **Status: Phase 4.5.** How a check works:
+> **Status: Phase 4.6.** How a check works:
 > 1. Gemini reads the message.
 > 2. An AI agent (Gemini function calling) picks which checks to run, each with a reason. Some
 >    checks always run, whatever it picks. If a redirect reveals a new site, it gets one follow-up
@@ -62,7 +62,7 @@ npm run dev                  # http://localhost:3000
 | `npm run models` | List the Gemini models your key can use and confirm the configured IDs |
 | `npm run eval:extract` | Live: run the 11 test messages + an injection test against Gemini and print a table (~12 requests) |
 | `npm run eval:agent` | Live: run all 11 test messages through the full check (agent, tools, verdict, explanation) and print verdict vs expected, chosen checks, rounds, Gemini calls, time and models (~35–45 requests; run once a day at most). Also refreshes the example cache |
-| `npm run cache:examples` | Live: store full results for the example chips in `data/examples-cache.json` (~12–16 requests) |
+| `npm run cache:examples` | Live: store full results for the built-in examples in `data/examples-cache.json` (~3–4 requests each; `CACHE_ONLY=<id>` reruns just one) |
 | `npm run eval:tools` | Live, no Gemini: run the real tools on the demo links and test messages and print a table (headers only, never page bodies) |
 | `npm run snapshot:demo` | Live, no Gemini: store dated tool results for the demo links in `data/demo/snapshot.json` |
 | `npm run bot:dev` | Live: run the Telegram dev bot locally by long polling (same handler as the webhook) |

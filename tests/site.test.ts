@@ -3,16 +3,18 @@ import { describe, expect, it } from "vitest";
 import sitemap from "@/app/sitemap";
 import { footerColumns, NAV_LINKS } from "@/components/site/links";
 import { arrivalIndex, checkState, litHighlights, scanning } from "@/lib/check/choreo";
-import { CACHE_VERSION, SAMPLE_EXAMPLE_ID, storedExample } from "@/lib/check/example-cache";
+import { CACHE_VERSION, SAMPLE_EXAMPLE_ID, storedExample, storedExampleDefanged } from "@/lib/check/example-cache";
 import { CHIP_EXAMPLES, EXAMPLES, exampleFromSearch } from "@/lib/check/examples";
 import { REPLAY_TOTAL_MS, replayEvents, replaySchedule } from "@/lib/check/replay";
 import type { CheckView } from "@/lib/check/view";
 import { applyEvent, EMPTY_VIEW } from "@/lib/check/view";
 import { FAQ, FAQ_PREVIEW_IDS, faqJsonLd, faqStructuredData } from "@/lib/content/faq";
 import { SCAMS } from "@/lib/content/scams";
+import { DEMO_LINKS } from "@/lib/demo/links";
 import { snapshotStats } from "@/lib/demo/stats";
 import { SHARE_FIXED_TEXT, shareCardContent, shareCardLines } from "@/lib/share/card";
 import { PUBLIC_SITE_URL } from "@/lib/site";
+import { sameAmount } from "@/lib/labels";
 import { nextTab } from "@/lib/tabs";
 import { SCAM_TYPES } from "@/lib/verdict/scam-type";
 
@@ -34,6 +36,20 @@ describe("stored examples (chips + scam guide)", () => {
     for (const s of SCAMS) expect(EXAMPLES.map((e) => e.id), s.id).toContain(s.exampleId);
   });
 
+  it("the chips are four real-link or no-link examples; BVN stays a guide topic only (no live BVN link in the feeds)", () => {
+    expect(CHIP_EXAMPLES.map((c) => c.id)).toEqual(["courier-fee", "mum-new-number", "paypal-limited", "job-upfront-fee"]);
+    expect(CHIP_EXAMPLES.find((c) => c.id === "paypal-limited")?.label).toBe("Account limited alert");
+    expect(EXAMPLES.some((e) => e.id === "bvn-suspended")).toBe(false);
+    expect(SCAMS.find((s) => s.id === "account-suspension")?.exampleId).toBe("paypal-limited");
+  });
+
+  it("one tap on a chip loads the example into the box and runs it", () => {
+    const src = read("components/checker/Checker.tsx");
+    const pick = src.slice(src.indexOf("function pickExample"), src.indexOf("function checkAnother"));
+    expect(pick).toContain("setText(exampleText)");
+    expect(pick).toContain("void check(exampleText, null)");
+  });
+
   it("?example=<id> loads that example; anything else loads nothing", () => {
     expect(exampleFromSearch("?example=courier-fee")?.id).toBe("courier-fee");
     expect(exampleFromSearch("?x=1&example=call-forward")?.text).toBe(EXAMPLES.find((e) => e.id === "call-forward")!.text);
@@ -51,9 +67,28 @@ describe("stored examples (chips + scam guide)", () => {
     expect(new Set(SCAMS.map((s) => s.type))).toEqual(new Set(SCAM_TYPES));
   });
 
-  it("the home sample has only reserved .example links (no real phishing host on the landing page)", () => {
+  it("no built-in example a visitor can run or see uses a reserved .example domain", () => {
+    for (const { example, result } of stored) {
+      expect(example.text, example.id).not.toMatch(/\.example\b|\[\.\]example\b/);
+      expect(JSON.stringify(result), example.id).not.toMatch(/\.example\b|\[\.\]example\b/);
+    }
+  });
+
+  it("the home sample is a real reported phishing link (DHL), shown defanged on the page", () => {
     const sample = storedExample(SAMPLE_EXAMPLE_ID)!;
-    for (const l of sample.claims.links) expect(l.host).toMatch(/\.example$/);
+    expect(sample.verdict).toBe("likely_scam");
+    expect(sample.evidence.some((r) => r.kind === "fact" && r.status === "red" && r.name === "Google Safe Browsing")).toBe(true);
+    const shown = JSON.stringify(storedExampleDefanged(SAMPLE_EXAMPLE_ID));
+    expect(sample.claims.links.length).toBeGreaterThan(0);
+    for (const l of sample.claims.links) {
+      expect(l.host).not.toMatch(/\.example$/);
+      expect(shown).not.toContain(l.host);
+      expect(shown).toContain(l.host.replace(/\./g, "[.]"));
+    }
+    // No reported phishing host appears ready to click or copy; the official site stays readable.
+    for (const l of DEMO_LINKS.filter((d) => d.kind !== "official")) expect(shown).not.toContain(new URL(l.url).hostname);
+    expect(shown).toContain("dhl.com");
+    expect(shown).not.toContain("hxxps://dhl");
   });
 });
 
@@ -269,5 +304,35 @@ describe("stats strip", () => {
     const s = snapshotStats()!;
     expect(s).toMatchObject({ phishing: 6, flagged: 6, onGoogleList: 4, official: 2, officialMatched: 2 });
     expect(s.takenAt).toMatch(/^2026-12-16/);
+  });
+});
+
+describe("review fixes (Phase 4.6)", () => {
+  it("an amount is shown once when the raw text already states it", () => {
+    expect(sameAmount("₦850", 850)).toBe(true);
+    expect(sameAmount("NGN45,000.00", 45000)).toBe(true);
+    expect(sameAmount("₦350,000.00", 350000)).toBe(true);
+    // Shorthand still gets the formatted amount beside it.
+    expect(sameAmount("15k", 15000)).toBe(false);
+    expect(sameAmount("fifty thousand naira", 50000)).toBe(false);
+    expect(sameAmount("₦850", null)).toBe(false);
+  });
+
+  it("the nav keeps one height while scrolling (nothing below it jumps)", () => {
+    const src = read("components/site/SiteNav.tsx");
+    expect(src).not.toMatch(/scrolled \? "h-/);
+    expect(src).not.toContain("transition-[height]");
+    expect(src).toContain("data-site-nav");
+  });
+
+  it("every finished result ends with 'Check another message'", () => {
+    const src = read("components/checker/ResultView.tsx");
+    expect(src).toMatch(/view\.complete && onAnother[\s\S]{0,400}Check another message/);
+    expect(read("components/checker/Checker.tsx")).toContain("onAnother={checkAnother}");
+  });
+
+  it("credits name every outside service and tool, Claude Code included", () => {
+    const src = read("components/site/SiteFooter.tsx");
+    for (const c of ["Gemini", "Google Safe Browsing", "RDAP", "Wikidata", "OpenPhish", "phishunt.io", "Claude Code"]) expect(src).toContain(`"${c}"`);
   });
 });

@@ -8,6 +8,7 @@ import {
   CLAIM_KIND_LABEL,
   countryName,
   formatAmount,
+  sameAmount,
   languageName,
   PATTERN_LABEL,
   RISKY_ACTIONS,
@@ -150,7 +151,7 @@ export function ClaimsPanel({ claims, aiOk, className, style }: { claims: Claims
                 return (
                   <li key={a.raw} className="flex items-baseline gap-2">
                     <Mono>{a.raw}</Mono>
-                    {formatted && formatted.replace(/\s/g, "") !== a.raw.replace(/\s/g, "") && (
+                    {formatted && !sameAmount(a.raw, a.value) && (
                       <span className="text-[0.875rem] text-muted">{formatted}</span>
                     )}
                   </li>

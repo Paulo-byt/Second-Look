@@ -208,7 +208,7 @@ export function WarnSomeone({ card }: { card: ShareCardContent }) {
 
   return (
     <Card as="section" aria-labelledby="warn-heading" className="animate-rise p-5 sm:p-7">
-      <div className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_9rem] sm:items-center">
+      <div className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_13rem] sm:items-center sm:gap-8 lg:grid-cols-[minmax(0,1fr)_16.25rem]">
         <div>
           <h2 id="warn-heading" className="text-[1.375rem] font-semibold tracking-heading">
             Warn someone
@@ -243,10 +243,11 @@ export function WarnSomeone({ card }: { card: ShareCardContent }) {
             {copied ? "Link copied" : ""}
           </p>
         </div>
-        <div className="hidden aspect-[4/5] w-36 overflow-hidden rounded-control border border-border bg-bg sm:block">
+        {/* The image at its real 4:5 proportions, large enough to read (260px wide on desktop). */}
+        <div className="mx-auto aspect-[4/5] w-full max-w-[16.25rem] overflow-hidden rounded-control border border-border bg-bg sm:mx-0 sm:max-w-none">
           {preview && (
             // eslint-disable-next-line @next/next/no-img-element -- a local blob preview
-            <img src={preview} alt="Preview of the share image" width={144} height={180} className="size-full object-cover" />
+            <img src={preview} alt="Preview of the share image" width={260} height={325} className="size-full object-cover" />
           )}
         </div>
       </div>

@@ -73,6 +73,9 @@ export default function StyleguidePage() {
             Dark, restrained, high-end. Colour appears only on evidence. Every token and component used in the
             product lives on this page.
           </p>
+          <p className="mt-5 max-w-[40rem] font-mono text-[0.8125rem] leading-relaxed text-subtle">
+            Test data: the specimens use reserved .example domains (RFC 2606) that never resolve. Not a real check.
+          </p>
         </header>
 
         <Section id="sg-colour" title="Colour" note="Tailwind's default palette is switched off, so only these exist.">

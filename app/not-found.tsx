@@ -11,7 +11,7 @@ export default function NotFound() {
   return (
     <>
       <SiteHeader />
-      <main id="main" className="mx-auto w-full max-w-hero px-5 pt-16 pb-8 text-center sm:px-8 sm:pt-24">
+      <main id="main" className="mx-auto w-full max-w-hero px-5 pt-16 pb-8 text-center text-balance sm:px-8 sm:pt-24">
         <Eyebrow variant="pill">404 · not found</Eyebrow>
         <h1 className="mt-7 text-display text-balance sm:mt-9">
           Nothing to check <em className="font-serif font-normal tracking-serif">here.</em>

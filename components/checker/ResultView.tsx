@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownRight, ChevronDown, Info } from "lucide-react";
+import { ArrowDownRight, ChevronDown, Info, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { EvidenceItem, Explanation } from "@/lib/check/types";
 import { arrivalIndex, litHighlights, scanning } from "@/lib/check/choreo";
@@ -9,7 +9,7 @@ import { brand } from "@/lib/brand";
 import type { Mark } from "@/lib/marks";
 import { SAFE_BROWSING_ADVISORY_URL, SAFE_BROWSING_SOURCE } from "@/lib/tools/attribution";
 import { evidenceLabel } from "@/lib/tools/types";
-import { Card, Eyebrow, EvidenceRow, MarkedText, Skeleton, StatusDot, VerdictBanner } from "@/components/ui";
+import { Button, Card, Eyebrow, EvidenceRow, MarkedText, Skeleton, StatusDot, VerdictBanner } from "@/components/ui";
 import { CheckList, CheckTrace } from "./CheckList";
 import { ClaimsPanel } from "./ClaimsPanel";
 import { WarnSomeone } from "./WarnSomeone";
@@ -283,9 +283,12 @@ export function ResultView({
   view,
   slow = false,
   pending,
+  onAnother,
 }: {
   view: CheckView;
   slow?: boolean;
+  /** "Check another message" at the end of a finished result. */
+  onAnother?: () => void;
   /** What was submitted, shown as the stage while the message is read. */
   pending?: { text: string; image: boolean };
 }) {
@@ -424,7 +427,7 @@ export function ResultView({
         ) : null}
 
         {view.claims ? (
-          <ClaimsPanel claims={view.claims} aiOk={aiOk} className="animate-rise [grid-area:claims]" style={rise(1)} />
+          <ClaimsPanel claims={view.claims} aiOk={aiOk} className="animate-rise [grid-area:claims] lg:sticky lg:top-20" style={rise(1)} />
         ) : (
           <ClaimsSkeleton />
         )}
@@ -474,6 +477,15 @@ export function ResultView({
             feels wrong, contact the organisation using a number or website you already trust.
           </span>
         </p>
+      )}
+
+      {view.complete && onAnother && (
+        <div className="flex animate-rise justify-center border-t border-hairline pt-8 sm:pt-10" style={rise(3)}>
+          <Button size="lg" onClick={onAnother} className="w-full sm:w-auto">
+            <RotateCcw aria-hidden className="size-4.5" />
+            Check another message
+          </Button>
+        </div>
       )}
     </div>
   );

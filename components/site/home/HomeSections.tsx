@@ -11,16 +11,31 @@ import { formatResult } from "@/lib/telegram/format";
 import { REPO_URL } from "@/lib/site";
 import { accent, Section, SectionHead } from "../Section";
 
-/** Honest trust strip: what it actually checks with. Text only, no logos. */
+const TRUST_SOURCES = ["Google Safe Browsing", "domain registries (RDAP)", "Wikidata official sites", "phone-number data", "GSM codes"];
+
+/**
+ * Honest trust strip: what it actually checks with. Text only, no logos. Each source stays whole
+ * on its line (no "(RDAP)" starting a line); the separators sit with the item before them.
+ */
 export function TrustStrip() {
   return (
     <section aria-label="What it checks with" className="mx-auto mt-14 w-full max-w-page px-5 sm:mt-16 sm:px-8">
       <p className="mx-auto max-w-[56rem] text-center font-mono text-[0.75rem] leading-relaxed tracking-[0.02em] text-subtle text-balance sm:text-[0.8125rem]">
-        <span className="uppercase tracking-label text-muted">Verifies with</span>
-        <span aria-hidden className="mx-2 text-subtle">
-          /
-        </span>
-        Google Safe Browsing · domain registries (RDAP) · Wikidata official sites · phone-number data · GSM codes
+        <span className="whitespace-nowrap">
+          <span className="uppercase tracking-label text-muted">Verifies with</span>
+          <span aria-hidden className="mx-2 text-subtle">
+            /
+          </span>
+        </span>{" "}
+        {TRUST_SOURCES.map((item, i) => (
+          <span key={item}>
+            <span className="whitespace-nowrap">
+              {item}
+              {i < TRUST_SOURCES.length - 1 && <span aria-hidden>{" ·"}</span>}
+            </span>
+            {i < TRUST_SOURCES.length - 1 && " "}
+          </span>
+        ))}
       </p>
     </section>
   );
@@ -83,8 +98,7 @@ export function StatsStrip() {
           ))}
         </dl>
         <p className="mt-8 max-w-[60rem] text-[0.9375rem] text-muted text-pretty">
-          {s.flagged} of {s.phishing} real reported phishing links flagged; Google&apos;s list had {s.onGoogleList} of them. Links taken from public
-          feeds ({s.feeds.map((f) => FEED_NAME[f] ?? f).join(", ")}), checked by headers only, and stored with the date.{" "}
+          Links from public feeds ({s.feeds.map((f) => FEED_NAME[f] ?? f).join(", ")}), checked by headers only, stored with the date.{" "}
           <a
             href={`${REPO_URL}/tree/main/data/demo`}
             target="_blank"
@@ -164,7 +178,7 @@ export function TelegramSection({ username, sample }: { username: string | null;
   return (
     <Section id="telegram" labelledBy="telegram-heading">
       <Card variant="panel" className="grid gap-10 p-6 sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:gap-14 lg:p-14">
-        <div className="flex flex-col">
+        <div className="flex flex-col lg:self-center">
           <SectionHead
             id="telegram-heading"
             eyebrow="Also on Telegram"
@@ -207,13 +221,14 @@ export function TelegramSection({ username, sample }: { username: string | null;
                 <span>@{username}</span>
                 <span>bot</span>
               </p>
+              {/* Capped with a soft fade at the bottom (a mask, not a colour): the full reply is long. */}
               <div
-                className="tg-reply mt-3 text-[0.9375rem] leading-relaxed whitespace-pre-wrap text-text-2 wrap-break-word"
+                className="tg-reply mt-3 max-h-[24.5rem] overflow-hidden text-[0.9375rem] leading-relaxed whitespace-pre-wrap text-text-2 wrap-break-word [mask-image:linear-gradient(to_bottom,#000_72%,transparent)]"
                 dangerouslySetInnerHTML={{ __html: telegramHtml(formatResult(sample)) }}
               />
             </div>
             <figcaption className="mt-3 px-1 font-mono text-[0.75rem] text-subtle">
-              The bot&apos;s real reply to a stored example, from the same formatter. In Telegram, the evidence block expands.
+              <span className="text-muted">Full reply in Telegram.</span> The bot&apos;s real reply to a stored example, from the same formatter.
             </figcaption>
           </figure>
         )}

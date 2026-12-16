@@ -5,7 +5,7 @@ import { botUsername } from "@/lib/site";
 import { LogoMark } from "@/components/ui";
 import { footerColumns } from "./links";
 
-const CREDITS = "Gemini · Google Safe Browsing · RDAP · Wikidata · OpenPhish · phishunt.io";
+const CREDITS = ["Gemini", "Google Safe Browsing", "RDAP", "Wikidata", "OpenPhish", "phishunt.io", "Claude Code"];
 
 export function SiteFooter() {
   const columns = footerColumns(botUsername());
@@ -64,7 +64,15 @@ export function SiteFooter() {
             <span className="uppercase tracking-label">Credits</span>
             <span aria-hidden> · </span>
             <span className="sr-only">: </span>
-            {CREDITS}
+            {CREDITS.map((c, i) => (
+              <span key={c}>
+                <span className="whitespace-nowrap">
+                  {c}
+                  {i < CREDITS.length - 1 && <span aria-hidden>{" ·"}</span>}
+                </span>
+                {i < CREDITS.length - 1 && " "}
+              </span>
+            ))}
           </p>
           <p>MIT licence · 2026</p>
         </div>

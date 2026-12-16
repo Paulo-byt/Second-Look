@@ -1,6 +1,7 @@
 import cache from "@/data/examples-cache.json";
 import { AGENT_PROMPT_VERSION } from "@/lib/agent/prompt";
-import { refangDeep } from "@/lib/demo/defang";
+import { defang, refangDeep } from "@/lib/demo/defang";
+import { DEMO_LINKS, REPORTED_LINKS } from "@/lib/demo/links";
 import { normalizeMessage } from "@/lib/extract/normalize";
 import { PROMPT_VERSION } from "@/lib/extract/prompt";
 import { EXAMPLES } from "./examples";
@@ -33,10 +34,39 @@ export function exampleIdFor(text: string): string | null {
   return byText.get(normalizeMessage(text)) ?? null;
 }
 
-/** The home page's sample data: a stored example whose links are reserved .example domains only. */
-export const SAMPLE_EXAMPLE_ID = "bvn-suspended";
+/**
+ * The home page's sample data: the DHL parcel-fee example, a real reported phishing link
+ * (Safe Browsing listed, not DHL's official site). Shown defanged on the page (storedExampleDefanged).
+ */
+export const SAMPLE_EXAMPLE_ID = "courier-fee";
 
 /** A stored example by id (refanged in memory), e.g. as the home page's sample data. */
 export function storedExample(id: string): CachedResult | null {
   return (valid && entries[id]) || null;
+}
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * A stored example for static showcase panels: every reported phishing host in it (the message's
+ * own links and every non-official demo link) is defanged (hxxps://evil[.]com), so none appears
+ * clickable or copy-ready on a page. Official sites (dhl.com) stay readable.
+ */
+export function storedExampleDefanged(id: string): CachedResult | null {
+  const entry = storedExample(id);
+  if (!entry) return null;
+  const hosts = new Set<string>(entry.claims.links.map((l) => l.host));
+  for (const l of [...DEMO_LINKS, ...REPORTED_LINKS]) if (l.kind !== "official") hosts.add(new URL(l.url).hostname);
+  const pattern = new RegExp(
+    `(?<![\\p{L}\\p{N}.-])(?:https?://)?(?:${[...hosts].sort((x, y) => y.length - x.length).map(escapeRe).join("|")})(?![\\p{L}\\p{N}-])`,
+    "gu",
+  );
+  return deepStrings(entry, (s) => s.replace(pattern, (m) => defang(m)));
+}
+
+function deepStrings<T>(v: T, fn: (s: string) => string): T {
+  if (typeof v === "string") return fn(v) as T;
+  if (Array.isArray(v)) return v.map((x) => deepStrings(x, fn)) as T;
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deepStrings(x, fn)])) as T;
+  return v;
 }

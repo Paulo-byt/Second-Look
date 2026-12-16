@@ -10,7 +10,7 @@ import { Button, buttonClasses, Eyebrow } from "@/components/ui";
  */
 export default function Error({ retry }: { error: unknown; retry: () => void }) {
   return (
-    <main id="main" className="mx-auto w-full max-w-hero px-5 pt-24 pb-16 text-center sm:px-8 sm:pt-32">
+    <main id="main" className="mx-auto w-full max-w-hero px-5 pt-24 pb-16 text-center text-balance sm:px-8 sm:pt-32">
       <Eyebrow variant="pill">Something broke</Eyebrow>
       <h1 className="mt-7 text-display text-balance sm:mt-9">
         This page didn&apos;t <em className="font-serif font-normal tracking-serif">load.</em>

@@ -2,6 +2,44 @@
 
 Newest first. Each entry: what, why, and what would change it.
 
+## 2026-12-16: Phase 4.6, review fixes
+
+### Real links in the showcase, no reserved domains in front of visitors
+
+The home steps, "Fact vs pattern" and the Telegram preview used the BVN example, whose link is a
+reserved `.example` name; the bot preview even explained that it never resolves, which reads as a
+fake demo. They now use the stored DHL example (mydhlapp[.]com: on Google Safe Browsing, not DHL's
+official site, brand in the domain). Panels show it through `storedExampleDefanged()`: every
+reported phishing host is defanged, official sites (dhl.com) stay readable; the bot preview goes
+through the bot's own formatter, which defangs every domain.
+
+For the "BVN suspended" chip we re-pulled phishunt (813 lines) and the OpenPhish community feed
+(300 lines) on 2026-12-16, reading the lists only, and searched for Nigerian banks, BVN, NIN, NIMC
+and CBN: no live link. So the chip is now the real PayPal example ("Account limited alert",
+paypal-support-portal[.]com: three red facts, registered 18 days earlier), and the scam guide's
+account-suspension entry uses it too; BVN/NIN stays in the guide's wording. `bvn-suspended` stays a
+test message only. The only `.example` text a visitor can reach is on `/styleguide`, now labelled
+as test data. A live BVN/NIN link in a feed would bring the chip back (defanged in
+`data/demo/links.json`, snapshotted, `CACHE_ONLY=<id> npm run cache:examples`).
+
+### Smaller fixes from the live review
+
+- The nav keeps one height (64px) while scrolling; it used to shrink, which moved the whole page
+  under it mid-scroll. Starting a check scrolls with `window.scrollTo` to put the status card 16px
+  under the nav and moves focus to the result (this also closes a phone keyboard, which could cut a
+  smooth scroll short). Measured in Chrome at 1440 and 375 (touch): card top at 81px in both.
+- One tap on a chip loads the text into the box and runs it.
+- The claims panel is sticky on desktop (`lg:sticky lg:top-20`) while the evidence scrolls.
+- Stored-example pill: "Example · 16 Dec 2026" (screen readers hear "Stored example, checked
+  on"), allowed to wrap.
+- Amounts show once: the formatted form appears only when the raw text doesn't already state the
+  number (`sameAmount()`): "₦850" alone, but "15k" still gets "NGN 15,000" beside it.
+- Trust strip and footer credits keep each item whole on a line; centred short copy is balanced.
+- Stats: one short source line instead of repeating the figures.
+- Telegram preview capped at about 460px with a mask fade and "Full reply in Telegram"; the share
+  image preview is 260px wide at its real 4:5 proportions; credits add Claude Code; every finished
+  result ends with "Check another message".
+
 ## 2026-12-16: Phase 4.5, premium product pass
 
 ### The signature moment is derived from the stream, never timed

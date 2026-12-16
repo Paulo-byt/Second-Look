@@ -3,6 +3,7 @@
   "defanged": true,
   "entries": {
     "courier-fee": {
+      "checkedAt": "2026-12-16T20:21:31.330Z",
       "verdict": "likely_scam",
       "explanation": {
         "headline": "This looks like a fake delivery notice made to get a fee or your card details.",
@@ -302,284 +303,10 @@
         "toolRounds": 1,
         "checks": 5,
         "ms": 20947
-      },
-      "checkedAt": "2026-12-16T20:21:31.330Z"
-    },
-    "bvn-suspended": {
-      "verdict": "likely_scam",
-      "explanation": {
-        "headline": "This looks like a fake account alert made to get your login or bank details.",
-        "bullets": [
-          {
-            "text": "The link uses a look-alike domain that is not owned by GTBank.",
-            "evidenceRefs": [
-              "e3",
-              "e6"
-            ]
-          },
-          {
-            "text": "The domain uses a reserved name that cannot work on the internet.",
-            "evidenceRefs": [
-              "e4"
-            ]
-          },
-          {
-            "text": "The message creates a false sense of urgency by threatening to restrict your account in 24 hours.",
-            "evidenceRefs": [
-              "e1",
-              "e2"
-            ]
-          }
-        ],
-        "source": "ai",
-        "lang": "en"
-      },
-      "whatToDo": [
-        "Don't open the link or enter any details on it.",
-        "If you want to check, go to gtbank[.]com yourself or use the official GTBank app, not anything in this message.",
-        "If you already clicked, paid or shared details, call your bank or the company now on a number you trust."
-      ],
-      "caution": null,
-      "incomplete": [],
-      "language": "en",
-      "evidence": [
-        {
-          "name": "Look-alike domain",
-          "kind": "fact",
-          "status": "red",
-          "finding": "gtbank-bvn-update[.]example adds words to the brand name \"gtbank\", but it isn't GTBank's domain (gtbank[.]com).",
-          "evidence": "gtbank-bvn-update[.]example",
-          "source": "Compared with official domains (curated list, Wikidata P856)",
-          "id": "e3",
-          "quotes": [
-            "gtbank-bvn-update[[.]]example/verify"
-          ]
-        },
-        {
-          "name": "Domain registration",
-          "kind": "fact",
-          "status": "red",
-          "finding": "gtbank-bvn-update[.]example can't exist: .example is a reserved name that never works on the internet.",
-          "evidence": ".example · reserved by IANA (RFC 2606 / RFC 6761)",
-          "source": "IANA special-use domain names",
-          "id": "e4",
-          "quotes": [
-            "gtbank-bvn-update[[.]]example/verify"
-          ]
-        },
-        {
-          "name": "Official website",
-          "kind": "fact",
-          "status": "red",
-          "finding": "GTBank's official website is gtbank[.]com. This link goes to gtbank-bvn-update[.]example, which is not GTBank's.",
-          "evidence": "link: gtbank-bvn-update[.]example · official: gtbank[.]com",
-          "source": "Curated list from Wikidata Q579747 (official website, P856), checked 2026-12-15",
-          "id": "e6",
-          "quotes": [
-            "GTBank",
-            "gtbank-bvn-update[[.]]example/verify"
-          ]
-        },
-        {
-          "name": "Threat",
-          "kind": "pattern",
-          "status": "amber",
-          "finding": "It threatens a penalty, block or loss if you don't act.",
-          "evidence": "“your account will be restricted in 24hrs”",
-          "source": "Wording of the message",
-          "id": "e1",
-          "quotes": [
-            "your account will be restricted in 24hrs"
-          ]
-        },
-        {
-          "name": "Urgency",
-          "kind": "pattern",
-          "status": "amber",
-          "finding": "It rushes you with a deadline, so you act before you think.",
-          "evidence": "“in 24hrs”",
-          "source": "Wording of the message",
-          "id": "e2",
-          "quotes": [
-            "in 24hrs"
-          ]
-        },
-        {
-          "name": "Link destination",
-          "kind": "fact",
-          "status": "unknown",
-          "finding": "gtbank-bvn-update[.]example doesn't resolve right now, so nothing loads there. The site may have been taken down.",
-          "evidence": "hxxp://gtbank-bvn-update[.]example/verify",
-          "source": "Followed by hand, headers only",
-          "id": "e5",
-          "quotes": [
-            "gtbank-bvn-update[[.]]example/verify"
-          ]
-        },
-        {
-          "name": "Google Safe Browsing",
-          "kind": "fact",
-          "status": "unknown",
-          "finding": "Not on Google's known-threat list (new scam sites often aren't yet).",
-          "evidence": "hxxp://gtbank-bvn-update[.]example/verify",
-          "source": "Google Safe Browsing",
-          "id": "e7",
-          "quotes": [
-            "gtbank-bvn-update[[.]]example/verify"
-          ]
-        }
-      ],
-      "highlights": [
-        {
-          "quote": "your BVN has been suspended",
-          "status": "red",
-          "reason": "False claim to create panic"
-        },
-        {
-          "quote": "restricted in 24hrs",
-          "status": "amber",
-          "reason": "Creates false urgency",
-          "evidenceRef": "warning-patterns",
-          "evidenceIds": [
-            "e1",
-            "e2"
-          ]
-        },
-        {
-          "quote": "gtbank-bvn-update[[.]]example/verify",
-          "status": "red",
-          "reason": "Suspicious phishing link",
-          "evidenceRef": "link-follower",
-          "evidenceIds": [
-            "e3",
-            "e4",
-            "e6",
-            "e5",
-            "e7"
-          ]
-        }
-      ],
-      "message": {
-        "text": "Dear Customer, your BVN has been suspended due to incomplete KYC and your account will be restricted in 24hrs. Verify here: gtbank-bvn-update[[.]]example/verify to avoid permanent blocking. - GTBank",
-        "source": "text"
-      },
-      "claims": {
-        "language": "en",
-        "channelGuess": "sms",
-        "claimKind": "account_problem",
-        "claimedSender": {
-          "name": "GTBank",
-          "type": "bank",
-          "countryHint": "NG"
-        },
-        "links": [
-          {
-            "raw": "gtbank-bvn-update[[.]]example/verify",
-            "url": "gtbank-bvn-update[.]example/verify",
-            "host": "gtbank-bvn-update[.]example",
-            "obfuscated": true,
-            "source": "both"
-          }
-        ],
-        "phoneNumbers": [],
-        "ussdCodes": [],
-        "emails": [],
-        "amounts": [],
-        "requestedActions": [
-          "click_link"
-        ],
-        "patterns": [
-          {
-            "type": "threat",
-            "quote": "your account will be restricted in 24hrs"
-          },
-          {
-            "type": "urgency",
-            "quote": "in 24hrs"
-          }
-        ]
-      },
-      "aiStatus": "ok",
-      "mode": "agent",
-      "trace": [
-        {
-          "id": "c1",
-          "tool": "safe_browsing",
-          "target": "hxxp://gtbank-bvn-update[.]example/verify",
-          "round": 1,
-          "always": true,
-          "ms": 462,
-          "evidenceIds": [
-            "e7"
-          ]
-        },
-        {
-          "id": "c2",
-          "tool": "domain_age",
-          "target": "gtbank-bvn-update[.]example",
-          "round": 1,
-          "always": true,
-          "ms": 6,
-          "evidenceIds": [
-            "e4"
-          ]
-        },
-        {
-          "id": "c3",
-          "tool": "lookalike_domain",
-          "target": "hxxp://gtbank-bvn-update[.]example/verify",
-          "round": 1,
-          "always": true,
-          "ms": 6,
-          "evidenceIds": [
-            "e3"
-          ]
-        },
-        {
-          "id": "c4",
-          "tool": "official_site",
-          "target": "GTBank",
-          "round": 1,
-          "always": true,
-          "ms": 7,
-          "evidenceIds": [
-            "e6"
-          ]
-        },
-        {
-          "id": "c5",
-          "tool": "follow_link",
-          "target": "hxxp://gtbank-bvn-update[.]example/verify",
-          "round": 1,
-          "always": false,
-          "reason": "The link claims to be GTBank; see where it really goes.",
-          "ms": 6,
-          "evidenceIds": [
-            "e5"
-          ]
-        },
-        {
-          "id": "c6",
-          "tool": "warning_patterns",
-          "target": "message wording",
-          "round": 1,
-          "always": true,
-          "ms": 5,
-          "evidenceIds": [
-            "e1",
-            "e2"
-          ]
-        }
-      ],
-      "stats": {
-        "geminiCalls": 3,
-        "toolRounds": 1,
-        "checks": 5,
-        "ms": 9196
-      },
-      "checkedAt": "2026-12-16T20:21:31.330Z"
+      }
     },
     "fake-credit-alert": {
+      "checkedAt": "2026-12-16T20:21:31.330Z",
       "verdict": "cant_confirm",
       "explanation": {
         "headline": "A message like this cannot prove that money arrived; fake alerts look real.",
@@ -638,10 +365,10 @@
         "toolRounds": 1,
         "checks": 0,
         "ms": 14282
-      },
-      "checkedAt": "2026-12-16T20:21:31.330Z"
+      }
     },
     "mum-new-number": {
+      "checkedAt": "2026-12-16T20:21:31.330Z",
       "verdict": "suspicious",
       "explanation": {
         "headline": "Dis one look like person wey dey pretend say na your person to collect money.",
@@ -832,10 +559,10 @@
         "toolRounds": 1,
         "checks": 1,
         "ms": 15574
-      },
-      "checkedAt": "2026-12-16T20:21:31.330Z"
+      }
     },
     "airdrop-prize": {
+      "checkedAt": "2026-12-16T20:21:31.330Z",
       "verdict": "likely_scam",
       "explanation": {
         "headline": "This looks like a fake prize used to get your money or your details.",
@@ -1133,10 +860,261 @@
         "toolRounds": 1,
         "checks": 5,
         "ms": 10349
+      }
+    },
+    "paypal-limited": {
+      "checkedAt": "2026-12-16T21:31:03.514Z",
+      "verdict": "likely_scam",
+      "explanation": {
+        "headline": "This looks like a fake account alert made to get your login or bank details.",
+        "bullets": [
+          {
+            "text": "The link uses a fake look-alike domain that does not belong to PayPal.",
+            "evidenceRefs": [
+              "e2",
+              "e4"
+            ]
+          },
+          {
+            "text": "The domain was registered very recently, which is common for scam sites.",
+            "evidenceRefs": [
+              "e6"
+            ]
+          },
+          {
+            "text": "The message tries to rush you with a strict 24-hour deadline.",
+            "evidenceRefs": [
+              "e1"
+            ]
+          }
+        ],
+        "source": "ai",
+        "lang": "en"
       },
-      "checkedAt": "2026-12-16T20:21:31.330Z"
+      "whatToDo": [
+        "Don't open the link or enter any details on it.",
+        "If you want to check, go to paypal[.]com yourself or use the official PayPal app, not anything in this message.",
+        "If you already clicked, paid or shared details, call your bank or the company now on a number you trust."
+      ],
+      "caution": null,
+      "incomplete": [],
+      "language": "en",
+      "evidence": [
+        {
+          "name": "Look-alike domain",
+          "kind": "fact",
+          "status": "red",
+          "finding": "paypal-support-portal[.]com adds words to the brand name \"paypal\", but it isn't PayPal's domain (paypal[.]com).",
+          "evidence": "paypal-support-portal[.]com",
+          "source": "Compared with official domains (curated list, Wikidata P856)",
+          "id": "e2",
+          "quotes": [
+            "hxxps://paypal-support-portal[.]com/"
+          ]
+        },
+        {
+          "name": "Official website",
+          "kind": "fact",
+          "status": "red",
+          "finding": "PayPal's official website is paypal[.]com. This link goes to paypal-support-portal[.]com, which is not PayPal's.",
+          "evidence": "link: paypal-support-portal[.]com · official: paypal[.]com",
+          "source": "Curated list from Wikidata Q483959 (official website, P856), checked 2026-12-15",
+          "id": "e4",
+          "quotes": [
+            "PayPal",
+            "hxxps://paypal-support-portal[.]com/"
+          ]
+        },
+        {
+          "name": "Domain registration",
+          "kind": "fact",
+          "status": "red",
+          "finding": "paypal-support-portal[.]com was registered 18 days ago (2026-11-28). Scam sites are often days old.",
+          "evidence": "paypal-support-portal[.]com · registered 2026-11-28 · registrar: Cloudflare, Inc.",
+          "source": "RDAP · rdap[.]verisign[.]com",
+          "id": "e6",
+          "quotes": [
+            "hxxps://paypal-support-portal[.]com/"
+          ]
+        },
+        {
+          "name": "Urgency",
+          "kind": "pattern",
+          "status": "amber",
+          "finding": "It rushes you with a deadline, so you act before you think.",
+          "evidence": "“within 24 hours”",
+          "source": "Wording of the message",
+          "id": "e1",
+          "quotes": [
+            "within 24 hours"
+          ]
+        },
+        {
+          "name": "Link destination",
+          "kind": "fact",
+          "status": "unknown",
+          "finding": "This link redirects 2 times and ends at paypal-support-portal[.]com.",
+          "evidence": "hxxps://paypal-support-portal[.]com/ (303) → hxxps://paypal-support-portal[.]com/login[.]php (303) → hxxps://paypal-support-portal[.]com/login_up[.]php (200)",
+          "source": "Followed by hand, headers only",
+          "id": "e3",
+          "quotes": [
+            "hxxps://paypal-support-portal[.]com/"
+          ]
+        },
+        {
+          "name": "Google Safe Browsing",
+          "kind": "fact",
+          "status": "unknown",
+          "finding": "Not on Google's known-threat list (new scam sites often aren't yet).",
+          "evidence": "hxxps://paypal-support-portal[.]com/",
+          "source": "Google Safe Browsing",
+          "id": "e5",
+          "quotes": [
+            "hxxps://paypal-support-portal[.]com/"
+          ]
+        }
+      ],
+      "highlights": [
+        {
+          "quote": "limited your account",
+          "status": "amber",
+          "reason": "Creates false sense of panic"
+        },
+        {
+          "quote": "Confirm your details",
+          "status": "red",
+          "reason": "Asks for personal details"
+        },
+        {
+          "quote": "hxxps://paypal-support-portal[.]com/",
+          "status": "red",
+          "reason": "Suspicious phishing link",
+          "evidenceRef": "link-follower",
+          "evidenceIds": [
+            "e2",
+            "e4",
+            "e6",
+            "e3",
+            "e5"
+          ]
+        }
+      ],
+      "message": {
+        "text": "PayPal: We've limited your account because of unusual activity. Confirm your details within 24 hours to restore full access: hxxps://paypal-support-portal[.]com/",
+        "source": "text"
+      },
+      "claims": {
+        "language": "en",
+        "channelGuess": "sms",
+        "claimKind": "login_or_verify",
+        "claimedSender": {
+          "name": "PayPal",
+          "type": "other",
+          "countryHint": null
+        },
+        "links": [
+          {
+            "raw": "hxxps://paypal-support-portal[.]com/",
+            "url": "hxxps://paypal-support-portal[.]com/",
+            "host": "paypal-support-portal[.]com",
+            "obfuscated": false,
+            "source": "both"
+          }
+        ],
+        "phoneNumbers": [],
+        "ussdCodes": [],
+        "emails": [],
+        "amounts": [],
+        "requestedActions": [
+          "click_link"
+        ],
+        "patterns": [
+          {
+            "type": "urgency",
+            "quote": "within 24 hours"
+          }
+        ]
+      },
+      "aiStatus": "ok",
+      "mode": "agent",
+      "trace": [
+        {
+          "id": "c1",
+          "tool": "safe_browsing",
+          "target": "hxxps://paypal-support-portal[.]com/",
+          "round": 1,
+          "always": true,
+          "ms": 2104,
+          "evidenceIds": [
+            "e5"
+          ]
+        },
+        {
+          "id": "c2",
+          "tool": "domain_age",
+          "target": "paypal-support-portal[.]com",
+          "round": 1,
+          "always": true,
+          "ms": 2787,
+          "evidenceIds": [
+            "e6"
+          ]
+        },
+        {
+          "id": "c3",
+          "tool": "lookalike_domain",
+          "target": "hxxps://paypal-support-portal[.]com/",
+          "round": 1,
+          "always": true,
+          "ms": 1668,
+          "evidenceIds": [
+            "e2"
+          ]
+        },
+        {
+          "id": "c4",
+          "tool": "official_site",
+          "target": "PayPal",
+          "round": 1,
+          "always": true,
+          "ms": 1668,
+          "evidenceIds": [
+            "e4"
+          ]
+        },
+        {
+          "id": "c5",
+          "tool": "follow_link",
+          "target": "hxxps://paypal-support-portal[.]com/",
+          "round": 1,
+          "always": false,
+          "reason": "See where the suspicious PayPal support link actually redirects.",
+          "ms": 1664,
+          "evidenceIds": [
+            "e3"
+          ]
+        },
+        {
+          "id": "c6",
+          "tool": "warning_patterns",
+          "target": "message wording",
+          "round": 1,
+          "always": true,
+          "ms": 0,
+          "evidenceIds": [
+            "e1"
+          ]
+        }
+      ],
+      "stats": {
+        "geminiCalls": 3,
+        "toolRounds": 1,
+        "checks": 5,
+        "ms": 14840
+      }
     },
     "job-upfront-fee": {
+      "checkedAt": "2026-12-16T20:21:31.330Z",
       "verdict": "suspicious",
       "explanation": {
         "headline": "This looks like a fake job offer that wants you to pay first.",
@@ -1339,10 +1317,10 @@
         "toolRounds": 1,
         "checks": 2,
         "ms": 5814
-      },
-      "checkedAt": "2026-12-16T20:21:31.330Z"
+      }
     },
     "call-forward": {
+      "checkedAt": "2026-12-16T20:21:31.330Z",
       "verdict": "likely_scam",
       "explanation": {
         "headline": "This code would forward your calls to a stranger, who could then take over your accounts.",
@@ -1535,10 +1513,10 @@
         "toolRounds": 1,
         "checks": 2,
         "ms": 5979
-      },
-      "checkedAt": "2026-12-16T20:21:31.330Z"
+      }
     },
     "usdt-miner-testimony": {
+      "checkedAt": "2026-12-16T20:21:31.330Z",
       "verdict": "suspicious",
       "explanation": {
         "headline": "This looks like a fake payout used to get you to deposit.",
@@ -1808,8 +1786,7 @@
         "toolRounds": 1,
         "checks": 4,
         "ms": 8225
-      },
-      "checkedAt": "2026-12-16T20:21:31.330Z"
+      }
     }
   }
 }

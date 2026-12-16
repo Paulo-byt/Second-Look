@@ -27,7 +27,7 @@ export function SectionHead({
   className?: string;
 }) {
   return (
-    <div className={cx("max-w-[46rem]", center && "mx-auto text-center", className)}>
+    <div className={cx("max-w-[46rem]", center && "mx-auto text-center text-balance", className)}>
       {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
       <h2 id={id} className={cx("text-[2.125rem] font-semibold leading-[1.05] tracking-heading text-balance sm:text-[2.875rem]", eyebrow && "mt-4")}>
         {children}

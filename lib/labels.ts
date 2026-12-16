@@ -101,3 +101,12 @@ export function formatAmount(currency: string | null, value: number | null): str
     return `${currency} ${value.toLocaleString("en")}`;
   }
 }
+
+/**
+ * The raw text already states the amount ("₦850", "NGN 45,000.00"), so the formatted form would
+ * only repeat it. "15k" or "fifty thousand" still get the formatted amount beside them.
+ */
+export function sameAmount(raw: string, value: number | null): boolean {
+  const digits = raw.replace(/[^\d.]/g, "");
+  return digits !== "" && Number(digits) === value;
+}
