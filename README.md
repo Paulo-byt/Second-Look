@@ -23,7 +23,7 @@ Every card says whether it is a **verified fact** (checked against an outside so
 
 Messages are processed in memory and never stored or logged.
 
-> **Status: Phase 3.** How a check works:
+> **Status: Phase 4.** How a check works:
 > 1. Gemini reads the message.
 > 2. An AI agent (Gemini function calling) picks which checks to run, each with a reason. Some
 >    checks always run, whatever it picks. If a redirect reveals a new site, it gets one follow-up
@@ -33,10 +33,14 @@ Messages are processed in memory and never stored or logged.
 > 4. The AI only explains the verdict, and the server rejects any explanation that says "safe" or
 >    contradicts the verdict.
 >
-> Progress streams to the page as it happens. If the AI is busy, a fixed set of checks runs instead
-> ("Quick check").
+> Progress streams to the page as it happens. If the AI is busy, or today's free quota is used up on
+> every model, a fixed set of checks runs instead ("Quick check"), clearly labelled.
+>
+> Also on Telegram: forward a message or screenshot to the bot ([docs/telegram.md](docs/telegram.md)).
+> Each person gets 6 live checks per 10 minutes (web by IP, Telegram by user), because the free AI
+> quota is shared.
 
-Built for Zura Hack: Beta Edition (AI & agents track). Web app first, Telegram bot later.
+Built for Zura Hack: Beta Edition (AI & agents track).
 
 ## Run it locally
 
@@ -61,13 +65,17 @@ npm run dev                  # http://localhost:3000
 | `npm run cache:examples` | Live: store full results for the example chips in `data/examples-cache.json` (~12–16 requests) |
 | `npm run eval:tools` | Live, no Gemini: run the real tools on the demo links and test messages and print a table (headers only, never page bodies) |
 | `npm run snapshot:demo` | Live, no Gemini: store dated tool results for the demo links in `data/demo/snapshot.json` |
+| `npm run bot:dev` | Live: run the Telegram dev bot locally by long polling (same handler as the webhook) |
+| `npm run telegram:set-webhook -- https://<site>` | Point the production bot at `<site>/api/telegram` ([docs/telegram.md](docs/telegram.md)) |
+| `node scripts/render-assets.mjs` | With `npm run dev` running: render the Open Graph card, icons, favicon and bot photo in headless Chrome |
 
 The live scripts read `.env.local` and use your daily quota. Each Gemini request is counted per day
 (Pacific time, when the free-tier quota resets) in `.cache/gemini-usage.json`, and the dev server logs
 `[gemini] <day> PT: <model> #n (all models today: N)`. Counts only, never message content.
 
 Pages: `/` (checker) and `/styleguide` (every token and component).
-API: `GET /api/health` returns `{ "ok": true }`. `POST /api/check` accepts JSON `{ "text": "..." }`
+API: `GET /api/health` returns `{ "ok": true }`. `POST /api/telegram` is the bot's webhook (401
+without Telegram's secret header). `POST /api/check` accepts JSON `{ "text": "..." }`
 or multipart form data with `text` and/or `image` (PNG, JPEG, WebP or GIF, up to 4 MB; the web app
 downscales screenshots in the browser first).
 
@@ -75,7 +83,9 @@ downscales screenshots in the browser first).
 curl -sN localhost:3000/api/check -H "Content-Type: application/json" -d '{"text":"Your parcel is on hold"}'
 ```
 
-Invalid input gets JSON `{ "error": "..." }` with a 4xx status. Otherwise the response streams
+Invalid input gets JSON `{ "error": "..." }` with a 4xx status. Over the per-person limit:
+429 with `{ "error", "code": "rate_limited", "retryAfterSec" }` and `Retry-After` (example chips
+replay stored results and don't count). Otherwise the response streams
 NDJSON events (`application/x-ndjson`), one per line:
 - `stage`
 - `reading`
@@ -100,8 +110,9 @@ The final `result` has this shape:
   message: { text, source: "text" | "screenshot" | "text+screenshot" },
   claims: { language, channelGuess, claimKind, claimedSender, links, phoneNumbers, ussdCodes,
             emails, amounts, requestedActions, patterns },
-  aiStatus: "ok" | "busy",  // busy = Gemini unavailable; claims come from pattern matching only
-  mode: "agent" | "quick",  // quick = the AI was busy, a fixed set of checks ran
+  aiStatus: "ok" | "busy" | "limit", // busy/limit = Gemini unavailable / out of daily quota; claims come from pattern matching only
+  mode: "agent" | "quick",  // quick = no AI planning, a fixed set of checks ran
+  quickReason?: "busy" | "limit",
   trace: Array<{ id, tool, target, round, always, reason?, ms, evidenceIds, unavailable? }>,
   stats: { geminiCalls, toolRounds, checks, ms },
   checkedAt?: string        // stored example result
@@ -122,7 +133,10 @@ See [.env.example](.env.example). Every key is read server-side only.
 | `GEMINI_FALLBACK_MODEL` | Phase 1 | Next in the chain if the main model is rate-limited, busy or times out (`gemini-3.1-flash-lite`) |
 | `GEMINI_FALLBACK_MODEL_2` | Phase 2 | Last in the chain (`gemini-2.5-flash-lite`) |
 | `SAFE_BROWSING_API_KEY` | Phase 2 | Google Safe Browsing Lookup API (v4). Without it that check says "isn't set up" |
-| `TELEGRAM_BOT_TOKEN` | Bot phase | Telegram bot |
+| `TELEGRAM_BOT_TOKEN` | Phase 4 | Telegram bot token: the dev bot's in `.env.local`, the production bot's on Vercel |
+| `TELEGRAM_WEBHOOK_SECRET` | Phase 4 | Secret Telegram sends with every webhook update (`setWebhook` `secret_token`) |
+| `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME` | Phase 4 | Public: the production bot's username, for the t.me link on the page |
+| `NEXT_PUBLIC_SITE_URL` | Phase 4 | Public, optional: the site's URL for absolute links (defaults to Vercel's production domain) |
 
 ## Deploy on Vercel (Hobby)
 
@@ -130,9 +144,10 @@ See [.env.example](.env.example). Every key is read server-side only.
 2. In Vercel, choose **Add New → Project** and import the repository. It detects Next.js; keep the
    default build command (`next build`) and output settings.
 3. Under **Settings → Environment Variables**, add the variables above for Production and Preview
-   (the `GEMINI_*` ones and `SAFE_BROWSING_API_KEY`).
+   (the `GEMINI_*` ones, `SAFE_BROWSING_API_KEY` and the Telegram ones).
 4. Deploy. Each push to the main branch redeploys; pull requests get preview URLs.
 5. Check `https://<your-app>.vercel.app/api/health` returns `{"ok":true}`.
+6. Set the Telegram webhook once: see [docs/telegram.md](docs/telegram.md).
 
 Vercel Hobby limits a function's request body to 4.5 MB, so the image limit is 4 MB. See
 [docs/DECISIONS.md](docs/DECISIONS.md).
@@ -140,9 +155,11 @@ Vercel Hobby limits a function's request body to 4.5 MB, so the image limit is 4
 ## Project layout
 
 ```
-app/                 pages, layout, globals.css (design tokens), API routes
+app/                 pages, layout, 404/error pages, metadata images, globals.css (design tokens), API routes
+app/brand-assets/    dev-only pages the asset renderer screenshots (404 in production)
 components/ui/       Button, Chip/Tag, Card, Eyebrow, EvidenceRow, VerdictBanner, MarkedText, ...
 components/checker/  paste form (streaming), result view, agent checklist + trace, "what this message claims" panel
+components/site/     nav, footer, landing sections (how it works, Telegram, honest limits)
 lib/brand.ts         product name and tagline (rename here)
 lib/extract/         message reading: regex pre-pass, Gemini call + prompt, schema, merge
 lib/tools/           one file per verification tool, the shared ToolResult type, checks.ts (runs them)
@@ -153,10 +170,12 @@ lib/agent/           the agent: tool declarations, guardrails, executor, prompts
 lib/verdict/         the verdict rules (pure code) and the server's own wording (English, Pidgin)
 lib/check/           request validation, response + event types, stream view, example chips + stored results
 lib/image/           in-browser screenshot downscaling
+lib/telegram/        the bot: Bot API client, update handler, HTML result format
+lib/rate-limit.ts    per-person limit (in memory, hashed keys); lib/site.ts: site URL, bot username
 data/                official-sites.json (curated), test-messages.json, examples-cache.json, demo/
-scripts/             opt-in live scripts (evals, example cache, demo snapshot, model list)
+scripts/             opt-in live scripts (evals, example cache, demo snapshot, model list), bot:dev, webhook, asset renderer
 tests/               Vitest (Gemini and network mocked)
-docs/DECISIONS.md    decisions and measurements
+docs/DECISIONS.md    decisions and measurements; docs/telegram.md: the bot
 ```
 
 Contributor and AI-assistant rules are in [CLAUDE.md](CLAUDE.md).

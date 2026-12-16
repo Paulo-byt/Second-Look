@@ -2,6 +2,81 @@
 
 Newest first. Each entry: what, why, and what would change it.
 
+## 2026-12-16: Phase 4 (polish and Telegram bot)
+
+### Planning call: minimal thinking, fewer tools
+
+The planning call for `legit-marketing` timed out on both models. Planning now uses
+`thinking_level: "minimal"`, `max_output_tokens: 1024`, and declares only tools that could add
+something (`planTools()`): `official_site` always, `follow_link` only with links, `phone_check` only
+with phones, `domain_age` only with emails. Safe Browsing, look-alike and USSD checks are guardrails
+that always run, so they are no longer offered to the model. Live re-test: planning answered (it
+chose `follow_link`), 4 Gemini calls, 13.1 s, No scam signs found. Extraction stays at `low`.
+`AGENT_PROMPT_VERSION` is now `agent-v2`; the chip cache was regenerated.
+
+### Daily quota: the labelled no-AI quick check
+
+A 429 whose message names a per-day quota marks that model spent until Pacific midnight (in memory,
+per instance). Spent models are skipped without a request and aren't counted as Gemini calls. Only
+when every model in the chain is spent does the result become `aiStatus: "limit"` /
+`quickReason: "limit"`: regex extraction, guardrail checks, template text. The page, the banner tag
+("Quick check: the AI is out for today") and the bot all say so. A per-minute 429 stays "busy".
+Would change: a shared store, if one instance's view of the quota turns out to mislead others.
+
+### Per-person limit: 6 checks per 10 minutes, in memory
+
+Sliding window keyed by IP (web) or Telegram user id. Keys are SHA-256 hashed and the map is bounded
+(20,000 keys, pruned). It is best-effort: each serverless instance has its own memory, so the real
+limit can be a few times higher under load. That's acceptable for abuse protection on a free tier;
+the Gemini daily quota is the hard backstop. Stored example chips don't count. The web gets a 429
+with `code: "rate_limited"`, `Retry-After` and a sentence; the page shows "Take a short break" with
+the chips, which still work. Would change: Upstash/Vercel KV free tier if abuse appears.
+
+### Telegram bot without an SDK
+
+The Bot API is plain HTTPS + JSON, and we need eight methods. `lib/telegram/api.ts` is ~70 lines
+with a timeout and never puts the token in an error. Telegram calls go straight to
+`api.telegram.org` (a fixed, trusted host), not through `lib/net/http.ts`, which exists to guard
+requests to URLs taken from messages.
+- One handler for both entry points. The webhook checks the secret header with `timingSafeEqual`,
+  returns 200 at once and runs the work in `after()`. `bot:dev` long-polls the dev bot and refuses
+  the production username or a bot with a webhook set. It loads the TypeScript through Vite's
+  `runnerImport` (already installed with Vitest), so no new dependency.
+- Duplicate `update_id`s are ignored (last 2,000, per instance).
+- Progress: "Checking…" as a reply, at most 2 progress edits at least 1.1 s apart, then the result.
+  A 429 with `retry_after` ≤ 10 s is waited out once; if the final edit fails, the result is sent
+  as a new message.
+- Photos: the largest size with both sides ≤ 2000 px and ≤ 4 MB (the web's limits), else the
+  smallest. Image documents are accepted too. Voice, stickers, video and the rest get one line.
+- Output is HTML: every dynamic string is escaped, every link and domain defanged (`hxxps`, `[.]`),
+  link previews off. Full evidence and "How Second Look checked this" go in an expandable blockquote,
+  so the user keeps them and we store nothing. Over 4,096 characters, the blockquote is trimmed
+  first (shorter lines, then fewer, with a "n more lines not shown" note).
+- Logs: update ids and kinds only.
+
+### Social images and icons: rendered from the real components
+
+The OG/Twitter card (1200×630), the bot photo (512), the PWA icons, the Apple icon and the
+favicon are screenshots of dev-only pages (`app/brand-assets/*`, 404 in production) taken by
+`scripts/render-assets.mjs` with headless Chrome. So they use the real fonts, tokens and verdict
+card, and need no image library. They're committed as static files.
+
+### Landing page
+
+The checker stays first. Below it: How it works (three steps), the Telegram section (only when
+`NEXT_PUBLIC_TELEGRAM_BOT_USERNAME` is set) and "What it can't do". Headings use `text-balance`
+to avoid orphans. 404, error and global-error pages use the same components.
+
+### Performance: lazy result view
+
+`ResultView` (and the evidence components) load with `next/dynamic`, prefetched when the browser is
+idle, so the first load ships less JavaScript. Lighthouse on the production build, this machine:
+- Desktop: 100 / 100 / 100 / 100 (Performance, Accessibility, Best Practices, SEO).
+- Mobile at default 4× CPU throttling: Performance 77–80, the rest 100. Lighthouse warns that this
+  CPU is slower than it expects. The simulated LCP is dominated by one ~0.5–1 s first layout; real
+  unthrottled LCP is ~0.5 s. With throttling calibrated to this machine (2×): 91.
+- To confirm: PageSpeed Insights on the deployed URL.
+
 ## 2026-12-16: Phase 3 (agent and verdict)
 
 ### Who decides what

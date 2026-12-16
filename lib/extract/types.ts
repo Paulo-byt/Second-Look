@@ -68,7 +68,8 @@ export interface Claims {
   patterns: PatternFind[];
 }
 
-export type AiStatus = "ok" | "busy";
+/** "limit": the AI is out because today's free quota is used up on every model. */
+export type AiStatus = "ok" | "busy" | "limit";
 
 export interface Extraction {
   /** The text every quote refers to: the pasted text, the text read from a screenshot, or both. */
@@ -82,7 +83,7 @@ export interface Extraction {
   /** Quotes from the model that weren't exact substrings and were dropped. Diagnostics only. */
   droppedQuotes: number;
   /** Failed model attempts (kind/status only). Diagnostics; not sent to the client. */
-  aiFailures: Array<{ model: string; kind: string; status?: number; detail?: string }>;
+  aiFailures: Array<{ model: string; kind: string; status?: number; detail?: string; skipped?: true }>;
 }
 
 export type { Action, Channel, ClaimKind, PatternType, SenderType };

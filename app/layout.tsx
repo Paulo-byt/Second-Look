@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import { brand } from "@/lib/brand";
+import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
 const geist = Geist({ variable: "--font-geist", subsets: ["latin"], display: "swap" });
@@ -13,10 +14,19 @@ const instrumentSerif = Instrument_Serif({
   display: "swap",
 });
 
+const title = `${brand.name}: ${brand.tagline}`;
+const social = "Paste a suspicious message or upload a screenshot. An AI agent checks it against real sources and shows you the evidence. Free, on the web and Telegram.";
+
+/** Open Graph / X images come from app/opengraph-image.png and app/twitter-image.png (scripts/render-assets.mjs). */
 export const metadata: Metadata = {
-  title: { default: `${brand.name}: ${brand.tagline}`, template: `%s · ${brand.name}` },
+  metadataBase: new URL(siteUrl()),
+  title: { default: title, template: `%s · ${brand.name}` },
   description: brand.description,
   applicationName: brand.name,
+  alternates: { canonical: "/" },
+  openGraph: { type: "website", siteName: brand.name, title, description: social, url: "/", locale: "en" },
+  twitter: { card: "summary_large_image", title, description: social },
+  robots: { index: true, follow: true },
 };
 
 export const viewport: Viewport = {

@@ -23,8 +23,9 @@ Icons: `lucide-react` only. Product name and tagline live only in `lib/brand.ts`
 Commands: `npm run dev` · `npm test` · `npm run typecheck` · `npm run lint` · `npm run build`
 Live (opt-in, uses the daily Gemini quota, never part of `npm test`): `npm run eval:extract` ·
 `npm run eval:agent` (~40 requests, also refreshes the chip cache) · `npm run cache:examples` ·
-`npm run models`. Live, network but no Gemini: `npm run eval:tools` ·
-`npm run snapshot:demo`. On Windows, run Vitest from PowerShell: under Git Bash it fails with
+`npm run models` · `npm run bot:dev` (Telegram dev bot, long polling). Live, network but no
+Gemini: `npm run eval:tools` · `npm run snapshot:demo` · `npm run telegram:set-webhook -- <url>`
+(production bot only). Assets: `node scripts/render-assets.mjs` with `npm run dev` running. On Windows, run Vitest from PowerShell: under Git Bash it fails with
 "Cannot read properties of undefined (reading 'config')".
 
 ## Non-negotiable rules
@@ -63,7 +64,10 @@ j) **Keep dev-server RAM low** (machine has ~8 GB). No heavy dependencies withou
 - Gemini 3+: no temperature/top_p/top_k, no prefilled model turns; `store: false`. Models come from
   `GEMINI_MODEL` / `GEMINI_FALLBACK_MODEL` / `GEMINI_FALLBACK_MODEL_2` only. Chain: a 503 on the main
   gets one retry after ~800 ms; 429 skips straight on; then fallback, then fallback 2; whole chain
-  ~12 s, then regex-only `aiStatus: "busy"`.
+  ~12 s, then regex-only `aiStatus: "busy"`. A DAILY-quota 429 marks that model spent until Pacific
+  midnight (skipped without a request); when every model is spent: `aiStatus: "limit"` /
+  `quickReason: "limit"`, the no-AI quick check, labelled. The planning call uses
+  `thinking_level: "minimal"` and declares only tools that could add something (`planTools()`).
 - Unit tests mock Gemini; no network in `npm test`. Bump `PROMPT_VERSION` (extraction) or
   `AGENT_PROMPT_VERSION` (`lib/agent/prompt.ts`) when a prompt or schema changes, then rerun
   `npm run cache:examples` (stored chip results are keyed on both).
@@ -106,6 +110,20 @@ j) **Keep dev-server RAM low** (machine has ~8 GB). No heavy dependencies withou
 - `/api/check` streams NDJSON `CheckEvent`s (`lib/check/types.ts`); the page reduces them with
   `lib/check/view.ts` (client-safe). Example chips replay stored full results.
 
+## Telegram bot and limits (Phase 4)
+
+- One handler (`lib/telegram/handler.ts`) for the webhook (`app/api/telegram`, 401 without the
+  `X-Telegram-Bot-Api-Secret-Token` secret, 200 at once, work in `after()`) and `bot:dev` (long
+  polling, dev bot only). Private chats only. Plain fetch client (`lib/telegram/api.ts`).
+- Bot output (`lib/telegram/format.ts`): HTML-escape everything dynamic, defang every domain/link,
+  link previews off, ≤4096 chars (trim the expandable blockquote first), no emoji, footer "No
+  checker catches every scam." Nothing stored: full evidence travels in the expandable blockquote.
+  Never log update content (ids and kinds only).
+- Per-person limit (`lib/rate-limit.ts`, 6 per 10 min): web by IP, Telegram by user id; keys
+  hashed, in memory. Stored example chips don't count. Friendly 429, never a raw error.
+- Docs and BotFather texts: `docs/telegram.md`. Dev-only asset pages: `app/brand-assets/*` (404 in
+  production).
+
 ## Design system: "forensic night"
 
 Dark, restrained, high-end. **Colour only on evidence.** Reference: `/styleguide`.
@@ -132,14 +150,18 @@ Source of truth: `app/globals.css` (`@theme`). `lib/design-tokens.ts` mirrors it
 
 ## Layout
 
-- `app/`: pages (`/`, `/styleguide`) and API routes (`/api/health`, `/api/check`)
-- `components/ui/`: design-system components; `components/checker/`: paste form + results
+- `app/`: pages (`/`, `/styleguide`, 404, error), metadata images/manifest/robots/sitemap, API
+  routes (`/api/health`, `/api/check`, `/api/telegram`)
+- `components/ui/`: design-system components; `components/checker/`: paste form + results;
+  `components/site/`: nav, footer, landing sections
 - `lib/extract/`: message reading (regex pre-pass, Gemini, merge); `lib/usage.ts`: request counter
 - `lib/tools/`: one file per tool + shared type + `checks.ts`; `lib/agent/`: the agent loop;
   `lib/verdict/`: verdict rules + the server's own wording
 - `lib/net/`: guarded HTTP, DNS, domain parsing; `lib/official/`: official-site registry + Wikidata;
   `lib/demo/`: defanged demo links and snapshot
-- `lib/check/`: request validation, response types, example chips + cache, styleguide specimen
-- `scripts/*.live.ts`: opt-in live scripts (`vitest.live.config.mts`)
+- `lib/check/`: request validation, response types, example chips + cache, web rate limiter,
+  styleguide specimen; `lib/telegram/`: the bot; `lib/site.ts`: site URL + bot username
+- `scripts/*.live.ts`: opt-in live scripts (`vitest.live.config.mts`); `scripts/bot-dev*`,
+  `telegram-set-webhook.mjs`, `render-assets.mjs`
 - `data/official-sites.json`: curated official sites (schema in `data/README.md`); `data/demo/`
 - `tests/`: Vitest; `docs/DECISIONS.md`: decisions log

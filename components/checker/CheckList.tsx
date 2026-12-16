@@ -87,11 +87,13 @@ export function CheckTrace({
   evidence,
   stats,
   mode,
+  quickReason,
 }: {
   entries: TraceEntry[];
   evidence: readonly EvidenceItem[];
   stats: CheckStats | null;
   mode: "agent" | "quick" | null;
+  quickReason?: "busy" | "limit" | null;
 }) {
   const agentPicked = entries.filter((e) => e.reason).length;
   return (
@@ -111,7 +113,7 @@ export function CheckTrace({
       <div className="border-t border-hairline px-4 pt-4 pb-4 sm:px-5">
         <p className="text-base text-muted">
           {mode === "quick"
-            ? "The AI was busy, so a fixed set of checks ran. The verdict comes from fixed rules applied to the evidence."
+            ? `${quickReason === "limit" ? "Today's free AI limit is reached" : "The AI was busy"}, so a fixed set of checks ran. The verdict comes from fixed rules applied to the evidence.`
             : `An AI agent chose ${agentPicked ? `${agentPicked} extra check${agentPicked === 1 ? "" : "s"}` : "no extra checks"} on top of the ones that always run. The verdict comes from fixed rules applied to the evidence, never from the AI.`}
         </p>
         <div className="mt-3">

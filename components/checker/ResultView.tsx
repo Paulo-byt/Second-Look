@@ -56,15 +56,21 @@ function LivePanel({ view, slow }: { view: CheckView; slow: boolean }) {
   );
 }
 
-function BusyNotice() {
+/** The AI couldn't read the message: busy for now, or today's free quota is used up. */
+function BusyNotice({ limit }: { limit: boolean }) {
   return (
     <div role="note" className="flex animate-rise items-start gap-3 rounded-card border border-border bg-surface-2 px-4 py-4 sm:px-5">
       <Info aria-hidden className="mt-0.5 size-5 shrink-0 text-muted" />
       <div>
-        <p className="font-medium text-text">The AI is busy right now. Here&apos;s what we found without it.</p>
+        <p className="font-medium text-text">
+          {limit
+            ? "Today's free AI limit is reached. Here's what we found without it."
+            : "The AI is busy right now. Here's what we found without it."}
+        </p>
         <p className="mt-1 text-base text-muted">
           Links, numbers, codes and emails were found by pattern matching and checked as usual. Who it claims to be, what it
-          asks and its warning signs need the AI. Try again in a minute for a full check.
+          asks and its warning signs need the AI.{" "}
+          {limit ? "The AI is back after midnight Pacific time; the examples above still work." : "Try again in a minute for a full check."}
         </p>
       </div>
     </div>
@@ -295,7 +301,7 @@ export function ResultView({ view, slow = false }: { view: CheckView; slow?: boo
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      {!aiOk && view.message && <BusyNotice />}
+      {!aiOk && view.message && <BusyNotice limit={view.aiStatus === "limit"} />}
 
       {view.verdict ? (
         <VerdictBanner
@@ -304,7 +310,7 @@ export function ResultView({ view, slow = false }: { view: CheckView; slow?: boo
           whatToDo={view.verdict.whatToDo}
           caution={view.verdict.caution}
           incomplete={view.verdict.incomplete}
-          quick={view.mode === "quick" && view.complete}
+          quick={view.mode === "quick" && view.complete && (view.quickReason ?? "busy")}
           lang={view.explanation?.source === "ai" ? view.explanation.lang : view.language === "pcm" ? "pcm" : "en"}
           checkedAt={view.checkedAt}
         />
@@ -373,7 +379,7 @@ export function ResultView({ view, slow = false }: { view: CheckView; slow?: boo
                 setFoldOpen={setFoldOpen}
                 onShowInMessage={(r) => setActiveQuotes((prev) => ({ quotes: r.quotes ?? [], n: (prev?.n ?? 0) + 1 }))}
               />
-              {view.trace.length > 0 && <CheckTrace entries={view.trace} evidence={view.evidence} stats={view.stats} mode={view.mode} />}
+              {view.trace.length > 0 && <CheckTrace entries={view.trace} evidence={view.evidence} stats={view.stats} mode={view.mode} quickReason={view.quickReason} />}
             </>
           ) : (
             <section aria-labelledby="checks-heading" aria-busy="true">

@@ -36,7 +36,7 @@ export const colorGroups = [
       { name: "red", value: "#FF5A3C", use: "Red flag: dots, underlines" },
       { name: "red-text", value: "#FF7A60", use: "Red text on dark" },
       { name: "amber", value: "#F2B544", use: "Warning" },
-      { name: "green", value: "#4CC38A", use: "Nothing found by this check" },
+      { name: "green", value: "#4CC38A", use: "Official match only: matches the brand's official website" },
     ],
   },
 ] as const;

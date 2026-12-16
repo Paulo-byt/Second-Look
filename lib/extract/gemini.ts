@@ -1,5 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
-import { recordGeminiRequest } from "@/lib/usage";
+import { pacificDay, recordGeminiRequest } from "@/lib/usage";
 import { buildInput, makeNonce, SYSTEM_INSTRUCTION, type InputPart } from "./prompt";
 import { aiResponseJsonSchema, AiExtractionSchema, type AiExtraction } from "./schema";
 
@@ -12,7 +12,8 @@ export type GenerateFn = (args: {
   timeoutMs: number;
 }) => Promise<string>;
 
-export type AiFailure = "rate_limit" | "timeout" | "server" | "bad_output" | "other";
+/** "quota": the model's DAILY free-tier quota is used up (a 429 naming a per-day limit). */
+export type AiFailure = "rate_limit" | "quota" | "timeout" | "server" | "bad_output" | "other";
 
 export class AiCallError extends Error {
   constructor(
@@ -25,18 +26,34 @@ export class AiCallError extends Error {
 }
 
 /** Failures worth one more try on the fallback model. */
-const RETRYABLE: ReadonlySet<AiFailure> = new Set(["rate_limit", "timeout", "server", "bad_output"]);
+const RETRYABLE: ReadonlySet<AiFailure> = new Set(["rate_limit", "quota", "timeout", "server", "bad_output"]);
+
+/** Gemini names the quota that ran out, e.g. "GenerateRequestsPerDayPerProjectPerModel-FreeTier". */
+const DAILY_QUOTA = /PerDay|per day|daily/i;
 
 export function classifyError(err: unknown): AiFailure {
   if (err instanceof AiCallError) return err.kind;
   const e = err as { status?: unknown; name?: unknown; code?: unknown; message?: unknown };
   const status = typeof e?.status === "number" ? e.status : undefined;
-  if (status === 429) return "rate_limit";
+  const message = String(e?.message ?? "");
+  if (status === 429) return DAILY_QUOTA.test(message) ? "quota" : "rate_limit";
   if (status !== undefined && status >= 500) return "server";
   const name = String(e?.name ?? "");
-  if (/timeout|abort/i.test(name) || /timed? ?out/i.test(String(e?.message ?? ""))) return "timeout";
-  if (/RESOURCE_EXHAUSTED|quota/i.test(String(e?.message ?? ""))) return "rate_limit";
+  if (/timeout|abort/i.test(name) || /timed? ?out/i.test(message)) return "timeout";
+  if (/RESOURCE_EXHAUSTED|quota/i.test(message)) return DAILY_QUOTA.test(message) ? "quota" : "rate_limit";
   return "other";
+}
+
+/**
+ * Models whose daily quota ran out, with the Pacific day it happened (the quota resets at
+ * Pacific midnight). They're skipped without a request until the day changes, so a spent
+ * quota costs no time. In memory, per server instance.
+ */
+const quotaSpent = new Map<string, string>();
+const quotaSpentToday = (model: string) => quotaSpent.get(model) === pacificDay();
+/** Test helper. */
+export function resetQuotaState() {
+  quotaSpent.clear();
 }
 
 /** Real Gemini call via the Interactions API. `store: false`: nothing is kept server-side (rule d). */
@@ -100,6 +117,8 @@ export interface AttemptFailure {
   status?: number;
   /** Short error text for local diagnostics (eval script). Not logged on the server. */
   detail?: string;
+  /** Not sent: the model's daily quota was already known to be spent. */
+  skipped?: true;
 }
 
 export type ChainOutcome<T> =
@@ -124,7 +143,8 @@ export interface ChainSettings {
 /**
  * The model chain, shared by every Gemini call (extraction, agent planning, explanation):
  * - 503 on the main model: one retry on the main after ~800 ms, then the next model;
- * - 429 (rate limit): straight to the next model, no retry;
+ * - 429 (rate limit): straight to the next model, no retry; a DAILY-quota 429 also marks the
+ *   model spent until Pacific midnight, and when every model is spent the outcome is "quota";
  * - timeout, other 5xx or malformed output: the next model;
  * - anything else (e.g. 400): stop, the next model would fail the same way.
  * The whole chain is capped (default ~12 s). Every attempt is counted (lib/usage.ts).
@@ -146,6 +166,11 @@ export async function runModelChain<T>(
   const failures: AttemptFailure[] = [];
   for (let i = 0; i < chain.length; i++) {
     const model = chain[i];
+    if (quotaSpentToday(model)) {
+      failure = "quota";
+      failures.push({ model, kind: "quota", skipped: true, detail: "daily quota already used up today" });
+      continue;
+    }
     const left = deadline - Date.now();
     if (left < MIN_ATTEMPT_MS) {
       failure = "timeout";
@@ -162,6 +187,7 @@ export async function runModelChain<T>(
       const status = typeof (err as { status?: unknown })?.status === "number" ? (err as { status: number }).status : undefined;
       failures.push({ model, kind: failure, status, detail: String((err as Error)?.message ?? err).slice(0, 160) });
       if (!quietLogs()) console.warn(`[gemini] ${tag}${model} failed: ${failure}${status ? ` (${status})` : ""}`);
+      if (failure === "quota") quotaSpent.set(model, pacificDay());
       if (!RETRYABLE.has(failure)) break;
       // Main model "high demand" 503s are often momentary: one quick retry before moving on.
       if (i === 0 && status === 503 && !retriedMain && deadline - Date.now() > retryDelay + MIN_ATTEMPT_MS) {
@@ -171,7 +197,10 @@ export async function runModelChain<T>(
       }
     }
   }
-  return { ok: false, failure, attempts, failures };
+  // "quota" only when EVERY model's daily quota is spent: then the AI is out until tomorrow.
+  const allSpent = chain.every((m) => failures.some((f) => f.model === m && f.kind === "quota"));
+  if (failure === "quota" && !allSpent) failure = "rate_limit";
+  return { ok: false, failure: allSpent ? "quota" : failure, attempts, failures };
 }
 
 /** The extraction call, run through the model chain. */
@@ -227,9 +256,11 @@ export function geminiCallTools(apiKey: string): CallToolsFn {
         system_instruction: systemInstruction,
         input,
         tools: tools.map((t) => ({ type: "function" as const, name: t.name, description: t.description, parameters: t.parameters })),
+        // Planning only names tools and targets: the lowest thinking level is enough, and "low"
+        // timed out live on both models. Gemini 2.x has no thinking_level.
         generation_config: /^gemini-2\./.test(model)
-          ? { max_output_tokens: 2048, tool_choice: "auto" }
-          : { thinking_level: "low", max_output_tokens: 2048, tool_choice: "auto" },
+          ? { max_output_tokens: 1024, tool_choice: "auto" }
+          : { thinking_level: "minimal", max_output_tokens: 1024, tool_choice: "auto" },
         store: false,
       },
       { timeout_ms: timeoutMs, retries: { strategy: "none" }, signal: AbortSignal.timeout(timeoutMs + 1000) },

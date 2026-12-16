@@ -1,19 +1,29 @@
 "use client";
 
-import { ArrowRight, CircleAlert, ImagePlus, X } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ClipboardEvent, type FormEvent } from "react";
+import { ArrowRight, CircleAlert, ImagePlus, RotateCcw, X } from "lucide-react";
+import { useEffect, useId, useRef, useState, type ClipboardEvent, type FormEvent, type ReactNode } from "react";
 import { EXAMPLES } from "@/lib/check/examples";
 import { MAX_ORIGINAL_IMAGE_BYTES, MAX_TEXT_CHARS } from "@/lib/check/limits";
-import type { CheckEvent } from "@/lib/check/types";
+import type { CheckError, CheckEvent } from "@/lib/check/types";
 import { applyEvent, EMPTY_VIEW, parseLines, type CheckView } from "@/lib/check/view";
 import { ImagePrepError, prepareScreenshot } from "@/lib/image/downscale";
+import { brand } from "@/lib/brand";
 import { Button, Card, Chip, Eyebrow } from "@/components/ui";
-import { ResultView } from "./ResultView";
+import dynamic from "next/dynamic";
+
+/**
+ * The result view only appears after a check starts, so its code stays out of the first load
+ * (less JavaScript to run before the page is usable) and is fetched when the browser is idle.
+ */
+const loadResultView = () => import("./ResultView").then((m) => m.ResultView);
+const ResultView = dynamic(loadResultView);
 
 type State =
   | { phase: "idle" }
   | { phase: "streaming"; view: CheckView; slow: boolean }
-  | { phase: "error"; error: string };
+  | { phase: "error"; error: string }
+  /** Too many live checks from this person: stored examples still work. */
+  | { phase: "limited"; error: string };
 
 /** After this, tell the user the AI is slow rather than leave them guessing. */
 const SLOW_AFTER_MS = 6000;
@@ -31,12 +41,19 @@ export function Checker() {
   const [state, setState] = useState<State>({ phase: "idle" });
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const ids = { label: useId(), hint: useId(), error: useId() };
 
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  // Fetch the result view's code once the page is idle, so the first check doesn't wait for it.
+  useEffect(() => {
+    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
+    idle(() => void loadResultView());
+  }, []);
 
   const [run, setRun] = useState(0);
   useEffect(() => {
@@ -78,7 +95,7 @@ export function Checker() {
     }
   }
 
-  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+  function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (preparing) return;
     const message = text.trim();
@@ -88,6 +105,18 @@ export function Checker() {
       return;
     }
     setFieldError(null);
+    void check(message, image);
+  }
+
+  /** Example chips: fill the box. From the limit notice they also run (stored, so they don't count). */
+  function pickExample(exampleText: string, run = false) {
+    setText(exampleText);
+    setImage(null);
+    setFieldError(null);
+    if (run) void check(exampleText, null);
+  }
+
+  async function check(message: string, image: File | null) {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -120,8 +149,8 @@ export function Checker() {
     try {
       const res = await fetch("/api/check", { method: "POST", body, headers, signal: controller.signal });
       if (!res.ok || !res.body) {
-        const data = (await res.json().catch(() => ({}))) as { error?: string };
-        setState({ phase: "error", error: data.error || FAILED });
+        const data = (await res.json().catch(() => ({}))) as CheckError;
+        setState({ phase: data.code === "rate_limited" ? "limited" : "error", error: data.error || FAILED });
         return;
       }
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -147,7 +176,7 @@ export function Checker() {
   return (
     <>
       <div className="mx-auto w-full max-w-[47rem] px-5 sm:px-8">
-        <form onSubmit={onSubmit} noValidate aria-label="Check a message">
+        <form ref={formRef} onSubmit={onSubmit} noValidate aria-label="Check a message">
           <Card variant="panel" className="p-2.5">
             <div className="rounded-card border border-border bg-surface-2 transition-[border-color] duration-150 focus-within:border-border-strong focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-subtle">
               <label htmlFor={ids.label} className="block px-4 pt-4 font-mono text-label uppercase text-subtle sm:px-5 sm:pt-5">
@@ -178,8 +207,8 @@ export function Checker() {
                   <span className="ml-1">to paste text or a screenshot</span>
                 </p>
                 {/* Touch devices have no Ctrl V: say what to do instead. */}
-                <p className="font-mono text-[0.75rem] text-subtle sm:pointer-fine:hidden">Paste text or upload a screenshot</p>
-                <p className="font-mono text-[0.75rem] tabular-nums text-subtle">
+                <p className="font-mono text-[0.75rem] text-subtle sm:pointer-fine:hidden">Text or a screenshot</p>
+                <p className="shrink-0 whitespace-nowrap font-mono text-[0.75rem] tabular-nums text-subtle">
                   <span className="sr-only">Characters used: </span>
                   {text.length.toLocaleString("en")}
                   <span aria-hidden> / </span>
@@ -246,22 +275,18 @@ export function Checker() {
           </Card>
         </form>
 
-        <p className="mt-4 px-2 text-center text-base text-muted">
+        <p className="mt-4 px-2 text-center text-base text-muted text-balance">
           We don&apos;t store your message. No checker is perfect, so we show the evidence for you to verify.
         </p>
 
+      </div>
+
+      <div className="mx-auto w-full max-w-[60rem] px-5 sm:px-8">
         <div className="mt-10 text-center">
           <Eyebrow>Try an example</Eyebrow>
           <div className="mt-4 flex flex-wrap justify-center gap-2.5">
             {EXAMPLES.map((ex) => (
-              <Chip
-                key={ex.label}
-                onClick={() => {
-                  setText(ex.text);
-                  setImage(null);
-                  setFieldError(null);
-                }}
-              >
+              <Chip key={ex.label} onClick={() => pickExample(ex.text)}>
                 {ex.label}
               </Chip>
             ))}
@@ -274,20 +299,57 @@ export function Checker() {
           {loading && "Checking the message."}
           {state.phase === "streaming" && state.view.verdict && `Verdict: ${state.view.verdict.verdict.replace(/_/g, " ")}.`}
           {state.phase === "streaming" && state.view.complete && " Results below."}
-          {state.phase === "error" && state.error}
+          {(state.phase === "error" || state.phase === "limited") && state.error}
         </p>
         {state.phase !== "idle" && (
           <div className="pt-16 sm:pt-20" aria-busy={loading}>
             {state.phase === "error" && (
-              <Card className="mb-6 flex items-start gap-3 p-5 text-base text-text-2">
-                <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0 text-muted" />
-                {state.error}
-              </Card>
+              <StateNotice eyebrow="Check stopped" title="That check didn't finish" body={state.error}>
+                <Button variant="secondary" onClick={() => formRef.current?.requestSubmit()}>
+                  <RotateCcw aria-hidden className="size-4.5" />
+                  Try again
+                </Button>
+              </StateNotice>
+            )}
+            {state.phase === "limited" && (
+              <StateNotice
+                eyebrow="Limit reached"
+                title="Take a short break"
+                body={`${state.error} The AI behind ${brand.name} runs on a free allowance everyone shares, so each person gets a few live checks at a time.`}
+              >
+                <p className="w-full text-base text-text-2">Meanwhile, these stored examples don&apos;t count towards the limit:</p>
+                <div className="flex flex-wrap gap-2.5">
+                  {EXAMPLES.map((ex) => (
+                    <Chip key={ex.label} onClick={() => pickExample(ex.text, true)}>
+                      {ex.label}
+                    </Chip>
+                  ))}
+                </div>
+              </StateNotice>
             )}
             {state.phase === "streaming" && <ResultView key={run} view={state.view} slow={state.slow} />}
           </div>
         )}
       </div>
     </>
+  );
+}
+
+/** A designed stop state (error, limit): what happened, in plain words, and what to do next. */
+function StateNotice({ eyebrow, title, body, children }: { eyebrow: string; title: string; body: string; children?: ReactNode }) {
+  return (
+    <Card as="section" variant="panel" aria-labelledby="state-title" className="animate-rise p-5 sm:p-8">
+      <div className="flex flex-col gap-5 sm:flex-row sm:gap-6">
+        <CircleAlert aria-hidden className="size-8 shrink-0 text-muted sm:mt-1" strokeWidth={1.75} />
+        <div className="min-w-0 flex-1">
+          <Eyebrow className="text-muted">{eyebrow}</Eyebrow>
+          <h2 id="state-title" className="mt-2 text-[1.75rem] font-semibold leading-tight tracking-heading text-balance sm:text-[2.25rem]">
+            {title}
+          </h2>
+          <p className="mt-3 max-w-[62ch] text-base leading-relaxed text-text-2 sm:text-lg">{body}</p>
+          {children && <div className="mt-6 flex flex-wrap items-center gap-3">{children}</div>}
+        </div>
+      </div>
+    </Card>
   );
 }

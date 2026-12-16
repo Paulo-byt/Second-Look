@@ -261,7 +261,7 @@ export default function StyleguidePage() {
               verdict="checks_incomplete"
               headline={null}
               incomplete={["Google Safe Browsing"]}
-              quick
+              quick="busy"
               whatToDo={["Try again in a minute so every check can run."]}
             />
             <VerdictBanner

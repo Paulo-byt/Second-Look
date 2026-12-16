@@ -55,6 +55,20 @@ export const AGENT_TOOLS: FunctionDecl[] = [
   },
 ];
 
+/**
+ * The declarations sent with a planning call: only tools that could add something for this
+ * message. Safe Browsing, domain age and look-alike run on every link, and the USSD check on every
+ * code, as guardrails, so they're never offered; domain age is offered for email domains only.
+ * A smaller request keeps the planning call fast (it timed out live with all seven declared).
+ */
+export function planTools(targets: { links: number; phones: number; emails: number }): FunctionDecl[] {
+  const want = new Set<string>(["official_site"]);
+  if (targets.links) want.add("follow_link");
+  if (targets.phones) want.add("phone_check");
+  if (targets.emails) want.add("domain_age");
+  return AGENT_TOOLS.filter((t) => want.has(t.name));
+}
+
 /** A check to run: one tool on one target. */
 export interface CheckSpec {
   /** Dedupe key: tool + normalised target. */

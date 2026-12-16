@@ -114,10 +114,15 @@ export interface CheckResponse {
   message: { text: string; source: "text" | "screenshot" | "text+screenshot" };
   /** What the message claims and asks for. */
   claims: Claims;
-  /** "busy": the AI was unavailable, so claims come from pattern matching only. */
-  aiStatus: "ok" | "busy";
+  /**
+   * "busy": the AI was unavailable, so claims come from pattern matching only.
+   * "limit": the same, because today's free AI quota is used up on every model.
+   */
+  aiStatus: "ok" | "busy" | "limit";
   /** "agent": the AI chose checks; "quick": the AI was busy, so a fixed set of checks ran. */
   mode: "agent" | "quick";
+  /** With mode "quick": why. "limit" = today's free AI quota is used up. */
+  quickReason?: "busy" | "limit";
   trace: TraceEntry[];
   stats: CheckStats;
   /** Set when this whole result was stored (built-in example): when it was checked. */
@@ -135,7 +140,7 @@ export type CheckEvent =
       language: string;
       aiStatus: CheckResponse["aiStatus"];
     }
-  | { type: "plan"; round: 1 | 2; mode: CheckResponse["mode"]; checks: TraceEntry[] }
+  | { type: "plan"; round: 1 | 2; mode: CheckResponse["mode"]; quickReason?: CheckResponse["quickReason"]; checks: TraceEntry[] }
   | { type: "check"; entry: TraceEntry; rows: EvidenceItem[] }
   | { type: "verdict"; verdict: Verdict; whatToDo: string[]; caution: string | null; incomplete: string[] }
   | { type: "result"; result: CheckResponse }
@@ -143,4 +148,7 @@ export type CheckEvent =
 
 export interface CheckError {
   error: string;
+  /** "rate_limited": too many checks from one person; try again after `retryAfterSec`. */
+  code?: "rate_limited";
+  retryAfterSec?: number;
 }

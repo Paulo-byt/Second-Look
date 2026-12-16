@@ -3,7 +3,7 @@ import { runCheck, type CheckDeps } from "@/lib/agent";
 import { MAX_TOOL_CALLS } from "@/lib/agent/guardrails";
 import { EXPLAIN_SYSTEM_INSTRUCTION, FOLLOW_UP_SYSTEM_INSTRUCTION, PLAN_SYSTEM_INSTRUCTION, type AiExplanation } from "@/lib/agent/prompt";
 import type { CheckEvent } from "@/lib/check/types";
-import type { CallToolsFn, FunctionCall, GenerateFn } from "@/lib/extract/gemini";
+import { resetQuotaState, runModelChain, type CallToolsFn, type FunctionCall, type GenerateFn } from "@/lib/extract/gemini";
 import { SYSTEM_INSTRUCTION, type InputPart } from "@/lib/extract/prompt";
 import type { AiExtraction } from "@/lib/extract/schema";
 import { clearWikidataCache } from "@/lib/official/wikidata";
@@ -69,7 +69,10 @@ function setup(opts: {
     return JSON.stringify(typeof reply === "function" ? reply(text) : reply);
   };
   const callTools: CallToolsFn = async ({ model, systemInstruction, input, tools }) => {
-    expect(tools.map((t) => t.name)).toContain("follow_link");
+    // Only tools that could add something: the guardrails already cover these three.
+    const names = tools.map((t) => t.name);
+    expect(names).toContain("follow_link");
+    for (const covered of ["safe_browsing", "lookalike_domain", "ussd_check"]) expect(names).not.toContain(covered);
     toolCalls.push({ model, system: systemInstruction, input: textOf(input) });
     const reply = systemInstruction === PLAN_SYSTEM_INSTRUCTION ? (opts.plan ?? []) : (opts.followUp ?? []);
     if (reply instanceof Error) throw reply;
@@ -97,6 +100,7 @@ const http503 = () => Object.assign(new Error("high demand"), { status: 503 });
 const call = (name: string, args: Record<string, unknown>): FunctionCall => ({ name, arguments: args });
 
 beforeEach(() => {
+  resetQuotaState();
   resetBootstrap();
   clearWikidataCache();
 });
@@ -243,6 +247,51 @@ describe("agent loop: failure paths", () => {
     expect(result.mode).toBe("quick");
     expect(t.toolCalls).toHaveLength(0);
     expect(result.evidence.length).toBeGreaterThan(0);
+  });
+
+  const dailyQuota = () =>
+    Object.assign(new Error('{"error":{"code":429,"status":"RESOURCE_EXHAUSTED","details":[{"quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}}'), { status: 429 });
+
+  it("every model's DAILY quota used up -> no-AI quick check labelled 'limit', and later checks skip the AI", async () => {
+    const t = setup({ extraction: dailyQuota() });
+    const { result } = await t.run();
+    expect(result).toMatchObject({ aiStatus: "limit", mode: "quick", quickReason: "limit" });
+    expect(result.explanation.source).toBe("template");
+    expect(result.verdict).toBeTruthy();
+    expect(result.evidence.length).toBeGreaterThan(0);
+    expect(t.events.find((e) => e.type === "plan")).toMatchObject({ mode: "quick", quickReason: "limit" });
+    const first = t.generateCalls.length;
+    expect(first).toBe(2); // main + fallback, each answered with the daily-quota 429
+
+    // Until Pacific midnight, spent models are skipped without a request.
+    const again = await t.run();
+    expect(again.result.aiStatus).toBe("limit");
+    expect(t.generateCalls.length).toBe(first);
+    expect(again.result.stats.geminiCalls).toBe(0);
+  });
+
+  it("planning out of daily quota on every model -> quick check labelled 'limit'", async () => {
+    const t = setup({ plan: dailyQuota() });
+    const { result } = await t.run();
+    expect(result).toMatchObject({ aiStatus: "ok", mode: "quick", quickReason: "limit" });
+  });
+
+  it("a per-minute 429 is 'busy', not 'limit'", async () => {
+    const t = setup({ plan: Object.assign(new Error("GenerateRequestsPerMinutePerProjectPerModel"), { status: 429 }) });
+    const { result } = await t.run();
+    expect(result).toMatchObject({ mode: "quick", quickReason: "busy" });
+  });
+
+  it("the chain says 'quota' only when EVERY model's daily quota is spent", async () => {
+    const models = { main: "a", fallback: "b" };
+    const mixed = await runModelChain({ models, retryDelayMs: 0 }, async (m) => {
+      throw m === "a" ? dailyQuota() : Object.assign(new Error("busy"), { status: 503 });
+    });
+    expect(mixed).toMatchObject({ ok: false, failure: "server" });
+    const spent = await runModelChain({ models, retryDelayMs: 0 }, async () => {
+      throw dailyQuota();
+    });
+    expect(spent).toMatchObject({ ok: false, failure: "quota", attempts: 1 }); // "a" was already marked spent
   });
 
   it("explanation fails -> template", async () => {

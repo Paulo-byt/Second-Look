@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { maxDuration, POST } from "@/app/api/check/route";
 import { BUDGETS } from "@/lib/agent";
+import { EXAMPLES } from "@/lib/check/examples";
 import { MAX_IMAGE_BYTES, MAX_TEXT_CHARS } from "@/lib/check/limits";
+import { resetWebLimiter } from "@/lib/check/rate";
+import { CHECK_LIMIT } from "@/lib/rate-limit";
 import { VERDICTS, type CheckEvent, type CheckResponse } from "@/lib/check/types";
 import { isToolResult } from "@/lib/tools/types";
 
@@ -40,6 +43,8 @@ async function events(res: Response): Promise<CheckEvent[]> {
     .filter(Boolean)
     .map((line) => JSON.parse(line) as CheckEvent);
 }
+
+beforeEach(() => resetWebLimiter());
 
 const resultOf = (evs: CheckEvent[]): CheckResponse => {
   const last = evs.at(-1)!;
@@ -138,4 +143,36 @@ describe("POST /api/check: validation", () => {
       }),
       413,
     ));
+});
+
+describe("POST /api/check: per-person limit", () => {
+  const from = (ip: string, body: unknown) =>
+    new Request(URL, { method: "POST", headers: { "Content-Type": "application/json", "x-forwarded-for": `${ip}, 10.0.0.1` }, body: JSON.stringify(body) });
+
+  it(`allows ${CHECK_LIMIT.limit} live checks per person per window, then a friendly 429`, async () => {
+    for (let i = 0; i < CHECK_LIMIT.limit; i++) {
+      const res = await POST(from("203.0.113.7", { text: `Message number ${i}` }));
+      expect(res.status).toBe(200);
+      await res.text();
+    }
+    const res = await POST(from("203.0.113.7", { text: "One more" }));
+    expect(res.status).toBe(429);
+    expect(Number(res.headers.get("retry-after"))).toBeGreaterThan(0);
+    const body = await res.json();
+    expect(body).toMatchObject({ code: "rate_limited" });
+    expect(body.error).toMatch(/You can check another in \d+ minutes?\./);
+    expect(body.retryAfterSec).toBeGreaterThan(0);
+
+    // Someone else isn't affected.
+    const other = await POST(from("198.51.100.2", { text: "Hello" }));
+    expect(other.status).toBe(200);
+    await other.text();
+  });
+
+  it("doesn't count the stored example chips", async () => {
+    for (let i = 0; i < CHECK_LIMIT.limit; i++) await (await POST(from("203.0.113.8", { text: `Message ${i}` }))).text();
+    const chip = await POST(from("203.0.113.8", { text: EXAMPLES[0].text }));
+    expect(chip.status).toBe(200);
+    expect(resultOf(await events(chip)).checkedAt).toBeTruthy();
+  });
 });

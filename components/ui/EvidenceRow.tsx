@@ -97,6 +97,7 @@ export function EvidenceRow({
               <button
                 type="button"
                 onClick={onShowInMessage}
+                aria-label={`Show in message: ${result.name}`}
                 className="-mr-2 -mb-2 inline-flex min-h-11 items-center gap-1.5 rounded-button px-2 font-mono text-[0.75rem] uppercase tracking-label text-muted transition-colors duration-150 hover:text-text"
               >
                 <TextSearch aria-hidden className="size-3.5" />

@@ -16,6 +16,7 @@ export interface CheckView {
   language: string;
   aiStatus: CheckResponse["aiStatus"];
   mode: CheckResponse["mode"] | null;
+  quickReason: CheckResponse["quickReason"] | null;
   trace: TraceEntry[];
   /** Trace entry ids whose check has finished. */
   doneIds: string[];
@@ -37,6 +38,7 @@ export const EMPTY_VIEW: CheckView = {
   language: "und",
   aiStatus: "ok",
   mode: null,
+  quickReason: null,
   trace: [],
   doneIds: [],
   evidence: [],
@@ -56,6 +58,7 @@ export function viewFromResult(r: CheckResponse): CheckView {
     language: r.language,
     aiStatus: r.aiStatus,
     mode: r.mode,
+    quickReason: r.quickReason ?? null,
     trace: r.trace,
     doneIds: r.trace.map((t) => t.id),
     evidence: r.evidence,
@@ -83,7 +86,7 @@ export function applyEvent(view: CheckView, event: CheckEvent): CheckView {
       };
     case "plan": {
       const known = new Set(view.trace.map((t) => t.id));
-      return { ...view, mode: event.mode, trace: [...view.trace, ...event.checks.filter((c) => !known.has(c.id))] };
+      return { ...view, mode: event.mode, quickReason: event.quickReason ?? view.quickReason, trace: [...view.trace, ...event.checks.filter((c) => !known.has(c.id))] };
     }
     case "check": {
       const have = new Set(view.evidence.map((e) => e.id));

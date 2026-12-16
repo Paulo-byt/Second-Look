@@ -2,8 +2,10 @@ import { defaultCheckDeps, runCheck } from "@/lib/agent";
 import { cachedExample } from "@/lib/check/example-cache";
 import { replayDelay, replayEvents } from "@/lib/check/replay";
 import type { CheckError, CheckEvent } from "@/lib/check/types";
+import { webLimiter } from "@/lib/check/rate";
 import { parseCheckRequest } from "@/lib/check/validate";
 import { snapshotFor } from "@/lib/demo/snapshot";
+import { CHECK_LIMIT, clientIp, waitText } from "@/lib/rate-limit";
 
 /**
  * Vercel Hobby allows up to 300 s with Fluid compute; the check caps itself at ~30 s
@@ -30,8 +32,22 @@ export async function POST(request: Request) {
   }
 
   const { text, image } = parsed.input;
-  const imagePart = image ? { data: Buffer.from(await image.arrayBuffer()).toString("base64"), mimeType: image.type } : undefined;
   const cached = text && !image ? cachedExample(text) : null;
+
+  // Live checks spend the shared free AI quota: a few per person per 10 minutes.
+  if (!cached) {
+    const take = webLimiter().take(`ip:${clientIp(request.headers)}`);
+    if (!take.ok) {
+      const retryAfterSec = Math.ceil(take.retryAfterMs / 1000);
+      const body: CheckError = {
+        error: `You've run ${CHECK_LIMIT.limit} checks in the last ${CHECK_LIMIT.windowMs / 60_000} minutes. You can check another in ${waitText(take.retryAfterMs)}.`,
+        code: "rate_limited",
+        retryAfterSec,
+      };
+      return Response.json(body, { status: 429, headers: { ...NO_STORE, "Retry-After": String(retryAfterSec) } });
+    }
+  }
+  const imagePart = image ? { data: Buffer.from(await image.arrayBuffer()).toString("base64"), mimeType: image.type } : undefined;
   const encoder = new TextEncoder();
 
   const stream = new ReadableStream<Uint8Array>({

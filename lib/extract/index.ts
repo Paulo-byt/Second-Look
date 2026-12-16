@@ -31,7 +31,7 @@ export async function extractMessage(input: ExtractInput, deps: AiDeps = default
       source: textSource,
       claims: regexOnlyClaims(finds),
       highlights: [],
-      aiStatus: "busy",
+      aiStatus: ai.failure === "quota" ? "limit" : "busy",
       model: null,
       droppedQuotes: 0,
       aiFailures: ai.failures,

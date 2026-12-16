@@ -31,7 +31,7 @@ import {
   PLAN_SYSTEM_INSTRUCTION,
   type AiExplanation,
 } from "./prompt";
-import { AGENT_TOOLS, allowedTargets, resolveCall, type CheckSpec } from "./tools";
+import { allowedTargets, planTools, resolveCall, type CheckSpec } from "./tools";
 
 /**
  * One check, end to end. A real tool-using agent picks the checks; code decides the verdict;
@@ -134,7 +134,7 @@ export async function runCheck(
   emit({ type: "stage", stage: "reading" });
   const x = opts.extraction ?? (await extractMessage(input, { ...deps.ai, budgetMs: Math.min(b.extractMs, left()) }));
   if (!opts.extraction) {
-    geminiCalls += x.aiFailures.length + (x.model ? 1 : 0);
+    geminiCalls += x.aiFailures.filter((f) => !f.skipped).length + (x.model ? 1 : 0);
     diag.failures.push(...x.aiFailures.map((f) => ({ ...f, kind: f.kind as AttemptFailure["kind"] })));
   }
   diag.models.extract = x.model;
@@ -150,19 +150,25 @@ export async function runCheck(
   const ran = new Set<string>();
   let rounds = 0;
 
-  const plan = async (system: string, partsFor: (nonce: string) => InputPart[], label: "plan" | "followUp") => {
+  const plan = async (system: string, partsFor: (nonce: string) => InputPart[], label: "plan" | "followUp", links: number) => {
     const budget = Math.min(b.planMs, left() - b.toolsMs - b.minExplainMs);
     if (!deps.callTools || budget < b.minPlanMs) return null;
     const callTools = deps.callTools;
+    const tools = planTools({ links, phones: claims.phoneNumbers.length, emails: claims.emails.length });
     const out = await runModelChain(chain(label, budget), (model, timeoutMs) =>
-      callTools({ model, systemInstruction: system, input: partsFor(nonce()), tools: AGENT_TOOLS, timeoutMs }),
+      callTools({ model, systemInstruction: system, input: partsFor(nonce()), tools, timeoutMs }),
     );
     geminiCalls += out.attempts;
     diag.failures.push(...out.failures);
-    if (!out.ok) return null;
+    if (!out.ok) {
+      if (out.failure === "quota") quotaOut = true;
+      return null;
+    }
     diag.models[label] = out.model;
     return out.data;
   };
+  let quotaOut = x.aiStatus === "limit";
+  const quickReason = (): CheckResponse["quickReason"] => (quotaOut ? "limit" : "busy");
 
   const accept = (calls: FunctionCall[], allowed: ReturnType<typeof allowedTargets>, round: 1 | 2): CheckSpec[] => {
     const specs: CheckSpec[] = [];
@@ -191,7 +197,7 @@ export async function runCheck(
       return { spec, entry };
     });
     trace.push(...entries.map((e) => e.entry));
-    emit({ type: "plan", round, mode, checks: entries.map((e) => ({ ...e.entry })) });
+    emit({ type: "plan", round, mode, ...(mode === "quick" ? { quickReason: quickReason() } : {}), checks: entries.map((e) => ({ ...e.entry })) });
     emit({ type: "stage", stage: round === 1 ? "checking" : "following_up" });
 
     await Promise.all(
@@ -234,7 +240,7 @@ export async function runCheck(
   } else {
     emit({ type: "stage", stage: "planning" });
     const linkUrls = allowed1.urls;
-    const calls = await plan(PLAN_SYSTEM_INSTRUCTION, (n) => buildPlanInput({ claims, linkUrls, always: guard, nonce: n }), "plan");
+    const calls = await plan(PLAN_SYSTEM_INSTRUCTION, (n) => buildPlanInput({ claims, linkUrls, always: guard, nonce: n }), "plan", linkUrls.length);
     if (calls === null) {
       mode = "quick";
       round1 = quickSpecs(claims);
@@ -272,6 +278,7 @@ export async function runCheck(
         FOLLOW_UP_SYSTEM_INSTRUCTION,
         (n) => buildFollowUpInput({ claims, linkUrls: allowed1.urls, ran: ranSpecs, results, newTargets: newUrls, always: guard2, nonce: n }),
         "followUp",
+        newUrls.length,
       );
       if (calls) agent2 = accept(calls, allowed2, 2);
     }
@@ -360,6 +367,7 @@ export async function runCheck(
     claims,
     aiStatus: x.aiStatus,
     mode,
+    ...(mode === "quick" ? { quickReason: quickReason() } : {}),
     trace,
     stats: { geminiCalls, toolRounds: rounds, checks: callsSoFar(), ms: Date.now() - started },
   };

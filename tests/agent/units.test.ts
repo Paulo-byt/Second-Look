@@ -3,7 +3,7 @@ import { createExecutor } from "@/lib/agent/executor";
 import { templateExplanation, validateExplanation } from "@/lib/agent/explain";
 import { capSpecs, dedupeSpecs, guardrailSpecs, quickSpecs } from "@/lib/agent/guardrails";
 import { contradictsVerdict, isUnsafeText } from "@/lib/agent/safety";
-import { allowedTargets, resolveCall, specKey, type CheckSpec } from "@/lib/agent/tools";
+import { allowedTargets, planTools, resolveCall, specKey, type CheckSpec } from "@/lib/agent/tools";
 import { splitOfficialDomains } from "@/lib/check/official-list";
 import { replayEvents } from "@/lib/check/replay";
 import type { CheckResponse, EvidenceItem } from "@/lib/check/types";
@@ -97,6 +97,18 @@ describe("resolveCall: the model can only point at what the message contains", (
     expect(r("run_shell", {})).toBeNull();
     expect(r("follow_link", { url: "dhl-parcel.example/pay", reason: "x".repeat(400) })!.reason!.length).toBeLessThanOrEqual(140);
     expect(r("follow_link", { url: "dhl-parcel.example/pay", reason: "Check it's legit" })!.reason).toBe("Picked by the agent.");
+  });
+});
+
+describe("planTools: a small planning request", () => {
+  const names = (t: Parameters<typeof planTools>[0]) => planTools(t).map((d) => d.name).sort();
+  it("never offers checks the guardrails already run", () => {
+    const all = names({ links: 2, phones: 1, emails: 1 });
+    expect(all).toEqual(["domain_age", "follow_link", "official_site", "phone_check"]);
+  });
+  it("offers only what the message has targets for", () => {
+    expect(names({ links: 1, phones: 0, emails: 0 })).toEqual(["follow_link", "official_site"]);
+    expect(names({ links: 0, phones: 1, emails: 0 })).toEqual(["official_site", "phone_check"]);
   });
 });
 

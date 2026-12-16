@@ -45,8 +45,8 @@ export function VerdictBanner({
   whatToDo: string[];
   caution?: string | null;
   incomplete?: string[];
-  /** The AI was busy: a fixed set of checks ran. */
-  quick?: boolean;
+  /** A fixed set of checks ran because the AI was busy, or today's free AI limit is reached. */
+  quick?: false | "busy" | "limit";
   /** Language of headline, steps and caution (model- or template-written). */
   lang?: string;
   /** Stored example: when it was checked. */
@@ -67,7 +67,7 @@ export function VerdictBanner({
             {quick && (
               <Tag tone="outline">
                 <Zap aria-hidden className="size-3" />
-                Quick check: the AI was busy
+                {quick === "limit" ? "Quick check: the AI is out for today" : "Quick check: the AI was busy"}
               </Tag>
             )}
             {checkedAt && <Tag tone="outline">Stored example · checked on {formatDay(checkedAt)}</Tag>}

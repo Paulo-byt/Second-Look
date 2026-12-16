@@ -45,8 +45,14 @@ test("live agent eval", async () => {
   const calls: number[] = [];
   const problems: string[] = [];
 
-  for (const m of TEST_MESSAGES) {
+  // EVAL_ONLY=id1,id2 runs just those messages (the cache is only written when every chip ran).
+  const only = (process.env.EVAL_ONLY ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const messages = only.length ? TEST_MESSAGES.filter((m) => only.includes(m.id)) : TEST_MESSAGES;
+  if (only.length && messages.length !== only.length) throw new Error(`Unknown message id in EVAL_ONLY: ${only.join(", ")}`);
+
+  for (const m of messages) {
     const { result: r, diagnostics: d } = await runCheck({ text: m.text }, defaultCheckDeps(snapshotFor));
+    if (only.length) console.log(`    ${m.id}: headline (${r.explanation.source}): ${r.explanation.headline}`);
     results.set(m.id, r);
     times.push(r.stats.ms);
     calls.push(r.stats.geminiCalls);
@@ -64,7 +70,7 @@ test("live agent eval", async () => {
     for (const f of d.failures) console.log(`    ${m.id}: ${f.model} failed: ${f.kind}${f.status ? ` ${f.status}` : ""}`);
     if (d.rejectedCalls) console.log(`    ${m.id}: ${d.rejectedCalls} agent call(s) refused (target not in the message)`);
     report(m.id, r, d, expected, problems);
-    await sleep(GAP_MS);
+    if (m !== messages.at(-1)) await sleep(GAP_MS);
   }
 
   const sorted = [...times].sort((a, b) => a - b);
