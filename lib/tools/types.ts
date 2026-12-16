@@ -3,8 +3,10 @@
  *
  * kind
  *   "fact"    = checked against an outside source (DNS, RDAP, Safe Browsing, Wikidata, ...).
- *               The UI labels it VERIFIED FACT.
+ *               The UI labels it VERIFIED FACT when it found something (red, amber, green).
  *   "pattern" = inferred from the wording of the message. The UI labels it WARNING PATTERN.
+ *   A neutral row (unknown) is labelled CHECKED whatever its kind, or COULDN'T CHECK when the
+ *   check couldn't run: see evidenceLabel().
  *
  * status
  *   "red"     = a red flag
@@ -41,6 +43,18 @@ export interface ToolResult {
    * status "unknown". The verdict uses it to say which checks are incomplete.
    */
   unavailable?: boolean;
+}
+
+export type EvidenceLabel = "Verified fact" | "Warning pattern" | "Checked" | "Couldn't check";
+
+/**
+ * The label every surface shows on a row (web, bot, agent prompt). "Verified fact" only for a
+ * fact that found something (red, amber or green); a neutral row says "Checked", and a check that
+ * couldn't run says "Couldn't check", so nothing neutral reads like a verified finding.
+ */
+export function evidenceLabel(r: Pick<ToolResult, "kind" | "status" | "unavailable">): EvidenceLabel {
+  if (r.status === "unknown") return r.unavailable ? "Couldn't check" : "Checked";
+  return r.kind === "fact" ? "Verified fact" : "Warning pattern";
 }
 
 const isNonEmptyString = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;

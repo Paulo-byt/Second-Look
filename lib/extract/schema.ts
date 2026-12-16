@@ -44,11 +44,14 @@ export const PATTERN_TYPES = [
   "unexpected_fee",
   "credential_request",
   "impersonation",
+  "fake_testimonial",
+  "guaranteed_returns",
 ] as const;
 
 /** What the message is about: the kind of claim it makes. */
 export const CLAIM_KINDS = [
   "money_received",
+  "investment_or_earnings",
   "account_problem",
   "delivery",
   "prize_or_airdrop",
@@ -77,7 +80,9 @@ export const AiExtractionSchema = z.object({
   channelGuess: z.enum(CHANNELS).describe("Most likely channel the message came through."),
   claimKind: z
     .enum(CLAIM_KINDS)
-    .describe("What the message is about. A transaction or credit alert saying money arrived is money_received."),
+    .describe(
+      "What the message is about. money_received only when it says money was sent TO THE READER. Someone else's payout, withdrawal or receipt used to sell a scheme is investment_or_earnings.",
+    ),
   claimedSender: z.object({
     name: z.string().nullable().describe("Who the message says it is from, as written. null if not stated."),
     type: z.enum(SENDER_TYPES),

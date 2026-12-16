@@ -13,6 +13,7 @@ import {
 import { makeNonce, type InputPart } from "@/lib/extract/prompt";
 import type { Claims, Extraction } from "@/lib/extract/types";
 import { displayUrl } from "@/lib/net/url";
+import { scrubEvent, scrubResult } from "./scrub";
 import { fetchableUrl, sortEvidence } from "@/lib/tools/checks";
 import { defaultToolDeps, type ToolDeps } from "@/lib/tools/deps";
 import type { ToolResult } from "@/lib/tools/types";
@@ -111,7 +112,9 @@ export async function runCheck(
   const started = Date.now();
   const deadline = started + b.totalMs;
   const left = () => deadline - Date.now();
-  const emit = opts.emit ?? (() => {});
+  // Every event leaves through scrubEvent(): no tracking parameters in anything shown.
+  const emitRaw = opts.emit ?? (() => {});
+  const emit = (event: CheckEvent) => emitRaw(scrubEvent(event));
   const nonce = deps.nonce ?? makeNonce;
   const diag: CheckDiagnostics = {
     models: { extract: null, plan: null, followUp: null, explain: null },
@@ -354,7 +357,7 @@ export async function runCheck(
     }
   }
 
-  const result: CheckResponse = {
+  const result: CheckResponse = scrubResult({
     verdict: v.verdict,
     explanation,
     whatToDo,
@@ -370,7 +373,7 @@ export async function runCheck(
     ...(mode === "quick" ? { quickReason: quickReason() } : {}),
     trace,
     stats: { geminiCalls, toolRounds: rounds, checks: callsSoFar(), ms: Date.now() - started },
-  };
+  });
   emit({ type: "result", result });
   return { result, diagnostics: diag };
 }

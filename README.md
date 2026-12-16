@@ -66,7 +66,7 @@ npm run dev                  # http://localhost:3000
 | `npm run eval:tools` | Live, no Gemini: run the real tools on the demo links and test messages and print a table (headers only, never page bodies) |
 | `npm run snapshot:demo` | Live, no Gemini: store dated tool results for the demo links in `data/demo/snapshot.json` |
 | `npm run bot:dev` | Live: run the Telegram dev bot locally by long polling (same handler as the webhook) |
-| `npm run telegram:set-webhook -- https://<site>` | Point the production bot at `<site>/api/telegram` ([docs/telegram.md](docs/telegram.md)) |
+| `npm run telegram:set-webhook -- https://<site>` | Point the production bot at `<site>/api/telegram`; token from the one-time `TELEGRAM_LIVE_BOT_TOKEN` shell variable ([docs/telegram.md](docs/telegram.md)) |
 | `node scripts/render-assets.mjs` | With `npm run dev` running: render the Open Graph card, icons, favicon and bot photo in headless Chrome |
 
 The live scripts read `.env.local` and use your daily quota. Each Gemini request is counted per day

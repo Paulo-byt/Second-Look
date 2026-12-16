@@ -1,5 +1,6 @@
 import { CircleDashed, CircleQuestionMark, Info, OctagonAlert, SearchCheck, TriangleAlert, Zap } from "lucide-react";
 import { VERDICT_LABEL, type Verdict } from "@/lib/check/types";
+import { stepText } from "@/lib/check/view";
 import type { ToolStatus } from "@/lib/tools/types";
 import { cx } from "@/lib/cx";
 import { Tag } from "./Chip";
@@ -94,19 +95,21 @@ export function VerdictBanner({
         </div>
       </div>
 
-      {whatToDo.length > 0 && (
+      {(whatToDo.length > 0 || caution) && (
         <div className="mt-7 border-t border-hairline pt-6 sm:mt-8">
           <h3 className="font-mono text-label uppercase text-muted">What to do</h3>
-          <ol lang={langAttr} className={cx("mt-4 grid gap-3", whatToDo.length > 1 && "md:grid-cols-2", whatToDo.length > 2 && "lg:grid-cols-3")}>
-            {whatToDo.map((step, i) => (
-              <li key={i} className="flex gap-3.5 rounded-card border border-border bg-surface p-4 sm:p-5">
-                <span aria-hidden className="font-mono text-label leading-[1.6] text-subtle">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <span className="text-base leading-snug text-text">{step}</span>
-              </li>
-            ))}
-          </ol>
+          {whatToDo.length > 0 && (
+            <ol lang={langAttr} className={cx("mt-4 grid gap-3", whatToDo.length > 1 && "md:grid-cols-2", whatToDo.length > 2 && "lg:grid-cols-3")}>
+              {whatToDo.map((step, i) => (
+                <li key={i} className="flex gap-3.5 rounded-card border border-border bg-surface p-4 sm:p-5">
+                  <span aria-hidden className="font-mono text-label leading-[1.6] text-subtle">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <span className="text-base leading-snug text-text">{stepText(step)}</span>
+                </li>
+              ))}
+            </ol>
+          )}
           {caution && (
             <p lang={langAttr} className="mt-4 flex items-start gap-2.5 text-base text-text-2">
               <Info aria-hidden className="mt-1 size-4 shrink-0 text-muted" />

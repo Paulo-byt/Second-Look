@@ -10,7 +10,8 @@ import type { ActionId, ActionVars, CautionId } from "./text";
  * Rules, in order:
  * 1. LIKELY SCAM: at least one red FACT. A red pattern alone is never enough.
  * 2. SUSPICIOUS: a high-risk request together with a red/amber pattern, OR an amber fact
- *    while nothing matched the claimed brand's official site.
+ *    while nothing matched the claimed brand's official site, OR an investment or earnings pitch
+ *    with a lure (too good to be true, guaranteed returns, someone else's payout as proof).
  * 3. CAN'T CONFIRM: says money was received (fake credit alerts look identical to real ones).
  * 4. CHECKS INCOMPLETE: key checks (Safe Browsing, domain age, official site) couldn't run.
  * 5. NO SCAM SIGNS FOUND: everything else. Never "safe".
@@ -35,6 +36,13 @@ export interface VerdictResult {
 const HIGH_RISK_ACTIONS = new Set(["send_money", "pay", "share_code", "share_personal_info", "install_app"]);
 /** A "log in / verify" message with a link counts as a high-risk request too. */
 const LOGIN_KINDS = new Set(["login_or_verify", "account_problem"]);
+/** With an investment or earnings pitch, any of these makes it Suspicious at least. */
+const INVESTMENT_LURES = new Set(["too_good_to_be_true", "guaranteed_returns", "fake_testimonial"]);
+
+export function investmentLure(claims: Claims): boolean {
+  return claims.claimKind === "investment_or_earnings" && claims.patterns.some((p) => INVESTMENT_LURES.has(p.type));
+}
+
 /** Checks whose failure leaves a real gap. A link that didn't answer doesn't (decision 4). */
 const KEY_CHECKS: Record<string, string> = {
   "Google Safe Browsing": "Google Safe Browsing",
@@ -69,15 +77,17 @@ export function decideVerdict({ claims, evidence }: VerdictInput): VerdictResult
   const warnPatterns = evidence.filter((r) => r.kind === "pattern" && (r.status === "red" || r.status === "amber"));
   const officialMatch = evidence.some((r) => r.name === "Official website" && r.status === "green");
   const risky = highRiskRequest(claims);
+  const lure = investmentLure(claims);
   const incomplete = [...new Set(evidence.filter((r) => r.unavailable && KEY_CHECKS[r.name]).map((r) => KEY_CHECKS[r.name]))];
 
   let verdict: Verdict;
   if (redFacts.length) {
     verdict = "likely_scam";
     reasons.push(...redFacts.map((r) => `red_fact:${r.name}`));
-  } else if ((risky && warnPatterns.length) || (amberFacts.length && !officialMatch)) {
+  } else if ((risky && warnPatterns.length) || (amberFacts.length && !officialMatch) || lure) {
     verdict = "suspicious";
     if (risky && warnPatterns.length) reasons.push("high_risk_request_with_pattern");
+    if (lure) reasons.push("investment_lure");
     if (amberFacts.length && !officialMatch) reasons.push(...amberFacts.map((r) => `amber_fact:${r.name}`));
   } else if (claims.claimKind === "money_received") {
     verdict = "cant_confirm";
@@ -115,6 +125,10 @@ function pickActions(verdict: Verdict, claims: Claims, evidence: readonly ToolRe
 
   if (code) add("dont_dial_forward", { code });
   if (claims.claimKind === "money_received" && !code) add("check_balance");
+  if (warned && claims.claimKind === "investment_or_earnings") {
+    add("no_deposit");
+    add("receipts_prove_nothing");
+  }
   if (warned) {
     if (patterns.has("new_number") && asksMoney) add("call_known_number");
     if (claims.claimKind === "job_offer" && acts.has("pay")) add("no_job_fee");

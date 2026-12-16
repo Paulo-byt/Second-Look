@@ -1,6 +1,7 @@
 import type { CheckTool } from "@/lib/check/types";
 import type { Claims } from "@/lib/extract/types";
 import type { SenderType } from "@/lib/extract/schema";
+import { isBrandName } from "@/lib/official/registry";
 import { fetchableUrl } from "@/lib/tools/checks";
 import { hostOf, siteKey } from "./executor";
 import { specKey, type CheckSpec } from "./tools";
@@ -40,7 +41,7 @@ export function linkGuardrails(url: string, round: 1 | 2, extraUrls: string[] = 
 
 export function claimsBrand(claims: Claims): boolean {
   const s = claims.claimedSender;
-  return !!s.name && ORG_TYPES.has(s.type);
+  return isBrandName(s.name) && ORG_TYPES.has(s.type);
 }
 
 export function guardrailSpecs(claims: Claims): CheckSpec[] {

@@ -7,10 +7,11 @@ import { allowedTargets, planTools, resolveCall, specKey, type CheckSpec } from 
 import { splitOfficialDomains } from "@/lib/check/official-list";
 import { replayEvents } from "@/lib/check/replay";
 import type { CheckResponse, EvidenceItem } from "@/lib/check/types";
-import { applyEvent, EMPTY_VIEW, parseLines } from "@/lib/check/view";
+import { applyEvent, EMPTY_VIEW, parseLines, stepText } from "@/lib/check/view";
+import { scrubEvent, scrubResult } from "@/lib/agent/scrub";
 import type { Claims } from "@/lib/extract/types";
 import { NetError } from "@/lib/net/http";
-import { toolResult } from "@/lib/tools/types";
+import { evidenceLabel, toolResult } from "@/lib/tools/types";
 import { fakeHttp, testDeps } from "../tools/helpers";
 
 const claims = (over: Partial<Claims> = {}): Claims => ({
@@ -42,6 +43,8 @@ describe("safety wording", () => {
     "C'est sans danger.",
     "Es seguro.",
     "Babu matsala.",
+    "Your money is guaranteed.",
+    "It promises guaranteed returns, and this platform is guaranteed to pay.",
   ])("rejects %j", (text) => expect(isUnsafeText(text)).toBe(true));
 
   it.each([
@@ -50,6 +53,8 @@ describe("safety wording", () => {
     "Don't pay the fee.",
     "Make sure you check your balance first.",
     "Dis message get clear sign say na scam.",
+    "It promises guaranteed returns of 7% a day, which no real investment can.",
+    "Schemes that offer guaranteed daily profits usually stop paying.",
   ])("allows %j", (text) => expect(isUnsafeText(text)).toBe(false));
 
   it("catches text that contradicts the verdict", () => {
@@ -131,6 +136,18 @@ describe("guardrails", () => {
     expect(guardrailSpecs(claims({ claimedSender: { name: null, type: "bank", countryHint: null } })).some((s) => s.tool === "official_site")).toBe(false);
   });
 
+  it("no official lookup when the sender is a short code or a number, only a named brand", () => {
+    for (const name of ["20232", "+234 809 000 0001", "0809-000-0001", "*123#", "VN-20232"]) {
+      const c = claims({ claimedSender: { name, type: "bank", countryHint: null } });
+      expect(guardrailSpecs(c).some((s) => s.tool === "official_site"), name).toBe(false);
+      expect(allowedTargets(c).brands, name).toEqual([]);
+      expect(resolveCall({ name: "official_site", arguments: { brand: name, reason: "why" } }, allowedTargets(c), `From ${name}: pay now`, 1), name).toBeNull();
+    }
+    for (const name of ["MTN", "GTBank", "DHL Express", "7-Eleven"]) {
+      expect(guardrailSpecs(claims({ claimedSender: { name, type: "bank", countryHint: null } })).some((s) => s.tool === "official_site"), name).toBe(true);
+    }
+  });
+
   it("quick mode adds link following and phone checks", () => {
     const tools = quickSpecs(claims()).map((s) => s.tool);
     expect(tools).toEqual(expect.arrayContaining(["follow_link", "phone_check", "safe_browsing"]));
@@ -143,6 +160,63 @@ describe("guardrails", () => {
     const extra = (k: string): CheckSpec => ({ key: k, tool: "phone_check", target: k, always: false, round: 1 });
     const capped = capSpecs([extra("x"), g, extra("y")], 2);
     expect(capped.map((s) => s.key)).toEqual(["a", "x"]);
+  });
+});
+
+describe("evidence labels (web, bot and agent prompt share them)", () => {
+  it("VERIFIED FACT only on a fact that found something; neutral rows are CHECKED", () => {
+    expect(evidenceLabel({ kind: "fact", status: "red" })).toBe("Verified fact");
+    expect(evidenceLabel({ kind: "fact", status: "amber" })).toBe("Verified fact");
+    expect(evidenceLabel({ kind: "fact", status: "green" })).toBe("Verified fact");
+    expect(evidenceLabel({ kind: "pattern", status: "amber" })).toBe("Warning pattern");
+    expect(evidenceLabel({ kind: "fact", status: "unknown" })).toBe("Checked");
+    expect(evidenceLabel({ kind: "pattern", status: "unknown" })).toBe("Checked");
+    expect(evidenceLabel({ kind: "fact", status: "unknown", unavailable: true })).toBe("Couldn't check");
+  });
+});
+
+describe("What to do steps", () => {
+  it("lose any list marker, so every surface numbers them once", () => {
+    expect(["1. Don't pay.", "2) Block them.", "(3) Report.", "- Call your bank.", "• Wait.", "Plain step."].map(stepText)).toEqual([
+      "Don't pay.",
+      "Block them.",
+      "Report.",
+      "Call your bank.",
+      "Wait.",
+      "Plain step.",
+    ]);
+    expect(stepText("100 naira is not a fee.")).toBe("100 naira is not a fee.");
+  });
+});
+
+describe("link scrubbing before anything leaves the server", () => {
+  const ev = (finding: string, evidence = ""): EvidenceItem => ({ ...toolResult({ name: "Where the link goes", kind: "fact", status: "unknown", finding, evidence, source: "s" }), id: "e1" });
+  it("cleans the trace, evidence, explanation and steps, never the message or its quotes", () => {
+    const link = "https://miner.example/r?c=gamerush0522";
+    const quoted = { ...ev(`Goes to ${link}.`, link), quotes: [link] };
+    const r = scrubResult({
+      verdict: "suspicious",
+      explanation: { headline: `Sign-up link ${link}`, bullets: [{ text: `See ${link}`, evidenceRefs: ["e1"] }], source: "ai", lang: "en" },
+      whatToDo: [`Don't open ${link}`],
+      caution: null,
+      incomplete: [],
+      language: "en",
+      evidence: [quoted],
+      highlights: [],
+      message: { text: `Join ${link}`, source: "text" },
+      claims: {} as CheckResponse["claims"],
+      aiStatus: "ok",
+      mode: "agent",
+      trace: [{ id: "c1", tool: "follow_link", target: link, round: 1, always: false, reason: `Follow ${link}` }],
+      stats: { geminiCalls: 3, toolRounds: 1, checks: 1, ms: 1 },
+    });
+    const shown = JSON.stringify({ ...r, message: null, evidence: r.evidence.map((e) => ({ ...e, quotes: undefined })) });
+    expect(shown).not.toContain("gamerush");
+    expect(r.trace[0].target).toBe("https://miner.example/r");
+    expect(r.message.text).toBe(`Join ${link}`);
+    expect(r.evidence[0].quotes).toEqual([link]);
+    const e = scrubEvent({ type: "check", entry: { id: "c1", tool: "safe_browsing", target: link, round: 1, always: true }, rows: [ev("x", link)] });
+    expect(JSON.stringify(e)).not.toContain("gamerush");
   });
 });
 

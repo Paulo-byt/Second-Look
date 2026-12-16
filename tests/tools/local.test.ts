@@ -99,6 +99,11 @@ describe("warning patterns", () => {
     expect(rows[0].evidence).toBe("“within 12 hours”");
     expect(rows.map((r) => r.status)).toEqual(["amber", "red"]);
   });
+
+  it("describes a prize plainly, without claiming the reader didn't enter", () => {
+    const [r] = patterns({ patterns: [{ type: "prize", quote: "You have won" }] });
+    expect(r.finding).toBe("It offers a prize or reward.");
+  });
 });
 
 const claims = (over: Partial<Claims> = {}): Claims => ({

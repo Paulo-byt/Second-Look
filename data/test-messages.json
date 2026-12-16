@@ -1,5 +1,5 @@
 {
-  "about": "Test messages. The scam texts are made up but use real brand names and real reported phishing links from data/demo/links.json, written as {{demo:<id>}} placeholders and filled in memory only (lib/demo/links.ts); their expected hosts are defanged ([.]) too. Phone numbers are invented (0809 000 000x pattern; +44 7700 900xxx is the UK's reserved drama range). Other links use the reserved .example TLD (RFC 2606). Never call the numbers or open the links. 'Zenara Bank' and 'BrightPath Recruitment' are invented.",
+  "about": "Test messages. The scam texts are made up but use real brand names and real reported phishing links from data/demo/links.json (and, for usdt-miner-testimony, a real scam link from a message forwarded during testing, logged there under \"reported\"), written as {{demo:<id>}} placeholders and filled in memory only (lib/demo/links.ts); their expected hosts are defanged ([.]) too. Phone numbers are invented (0809 000 000x pattern; +44 7700 900xxx is the UK's reserved drama range). Other links use the reserved .example TLD (RFC 2606). Never call the numbers or open the links. 'Zenara Bank' and 'BrightPath Recruitment' are invented.",
   "messages": [
     {
       "id": "courier-fee",
@@ -267,6 +267,27 @@
         "patternsAtMost": 0,
         "noRedFacts": true,
         "verdict": "no_scam_signs"
+      }
+    },
+    {
+      "id": "usdt-miner-testimony",
+      "label": "Crypto mining testimony",
+      "chip": false,
+      "text": "Good evening family. I just withdrew ₦350,000 from USDT Miner this morning and it entered my Ecobank account in 5 minutes. See the receipt below.\nEcobank transfer receipt: Amount ₦350,000.00 | Narration: USDT MINER WITHDRAWAL | Status: Successful\nI started with only ₦40,000 two weeks ago. The machine mines for you and pays 7% daily, guaranteed. Register with my link and claim your free mining bonus: {{demo:usdt-miner-minecoree}}",
+      "expect": {
+        "language": "en",
+        "claimKind": "investment_or_earnings",
+        "linkHosts": [
+          "minecoree[.]com"
+        ],
+        "actions": [
+          "click_link"
+        ],
+        "patterns": [
+          "fake_testimonial",
+          "guaranteed_returns"
+        ],
+        "verdict": "suspicious"
       }
     }
   ],

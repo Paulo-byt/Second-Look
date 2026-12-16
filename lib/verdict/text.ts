@@ -15,6 +15,8 @@ export const ACTION_IDS = [
   "call_known_number",
   "no_job_fee",
   "dont_pay",
+  "no_deposit",
+  "receipts_prove_nothing",
   "check_balance",
   "official_route",
   "already_acted",
@@ -53,6 +55,14 @@ const ACTIONS: Record<ActionId, Record<TemplateLang, (v: ActionVars) => string>>
   dont_pay: {
     en: () => "Don't pay or send money because of this message.",
     pcm: () => "No pay or send any money because of dis message.",
+  },
+  no_deposit: {
+    en: () => "Don't deposit money. Platforms that show big withdrawals to get new deposits usually stop paying once you've paid in.",
+    pcm: () => "No deposit any money. Platform wey dey show big withdrawal make people pay in, dem dey stop to pay once you don pay.",
+  },
+  receipts_prove_nothing: {
+    en: () => "Screenshots of receipts are easy to fake; they prove nothing.",
+    pcm: () => "Screenshot of receipt easy to fake; e no prove anything.",
   },
   check_balance: {
     en: () => "Check your balance in your bank's app. Don't release goods or money until the money shows there.",

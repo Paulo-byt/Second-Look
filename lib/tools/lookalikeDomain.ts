@@ -221,7 +221,7 @@ export function run(input: { url: string; host: string; claimedBrand?: string | 
   const trick = findTrick(input.host, path, list, input.claimedBrand);
   if (!trick) {
     // Neutral: not resembling a listed brand says nothing about whether the site is honest.
-    return [row(meta, { status: "unknown", finding: `${d.unicodeHost} doesn't imitate any of the ${list.length} brands on our list.`, evidence })];
+    return [row(meta, { status: "unknown", finding: `${d.unicodeHost} doesn't imitate any brand we check against.`, evidence })];
   }
   return [row(meta, { status: trick.status, finding: trick.finding, evidence })];
 }

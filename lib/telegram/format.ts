@@ -1,6 +1,8 @@
 import { brand } from "@/lib/brand";
-import { CHECK_TOOL_LABEL, VERDICT_LABEL, type CheckResponse, type EvidenceItem, type TraceEntry } from "@/lib/check/types";
-import type { ToolStatus } from "@/lib/tools/types";
+import { CHECK_TOOL_LABEL, VERDICT_LABEL, type CheckResponse, type CheckTool, type EvidenceItem, type TraceEntry } from "@/lib/check/types";
+import { stepText } from "@/lib/check/view";
+import { scrubLinks } from "@/lib/net/url";
+import { evidenceLabel, type ToolStatus } from "@/lib/tools/types";
 
 /**
  * The check result as one Telegram message (HTML parse mode). Everything dynamic is escaped,
@@ -13,15 +15,12 @@ export const TELEGRAM_MAX_CHARS = 4096;
 
 export const FOOTER = "No checker catches every scam.";
 
-const STATUS_WORD: Record<ToolStatus, string> = {
+/** Neutral rows carry no status word: their label (CHECKED / COULDN'T CHECK) already says it. */
+const STATUS_WORD: Record<Exclude<ToolStatus, "unknown">, string> = {
   red: "red flag",
   amber: "warning",
   green: "official match",
-  unknown: "no signal",
 };
-
-/** "no signal" for a check that ran; "couldn't run" for one that didn't (same as the web). */
-const statusWord = (r: EvidenceItem) => (r.status === "unknown" && r.unavailable ? "couldn't run" : STATUS_WORD[r.status]);
 
 const NOT_A_GUARANTEE: Partial<Record<CheckResponse["verdict"], string>> = {
   no_scam_signs: "No scam signs isn't a guarantee. If anything feels off, contact them through a channel you already trust.",
@@ -41,19 +40,72 @@ export function defangText(s: string): string {
 }
 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
-/** Model, tool or message-derived text: clipped, defanged, escaped (in that order). */
-const t = (s: string, n: number) => escapeHtml(defangText(clip(s.replace(/\s+/g, " ").trim(), n)));
-
-const kindLabel = (r: EvidenceItem) => (r.kind === "fact" ? "VERIFIED FACT" : "WARNING PATTERN");
+/**
+ * Model, tool or message-derived text: tracking parameters removed, clipped, defanged, escaped
+ * (in that order). The server already scrubs links; this is a second line of defence.
+ */
+const t = (s: string, n: number) => escapeHtml(defangText(clip(scrubLinks(s.replace(/\s+/g, " ").trim()), n)));
 
 function evidenceLine(r: EvidenceItem, n: number, withName: boolean): string {
-  return `<b>${kindLabel(r)}</b> · ${statusWord(r)}${withName ? ` · ${escapeHtml(r.name)}` : ""}\n${t(r.finding, n)}`;
+  const status = r.status === "unknown" ? "" : ` · ${STATUS_WORD[r.status]}`;
+  return `<b>${evidenceLabel(r).toUpperCase()}</b>${status}${withName ? ` · ${escapeHtml(r.name)}` : ""}\n${t(r.finding, n)}`;
 }
 
-function traceLine(e: TraceEntry, n: number): string {
-  const how = e.always ? "always checked" : e.reason ? `agent chose: ${t(e.reason, Math.min(n, 140))}` : "agent chose";
-  const ms = typeof e.ms === "number" ? ` · ${seconds(e.ms)}` : "";
-  return `${escapeHtml(CHECK_TOOL_LABEL[e.tool])} · ${t(e.target, 80)} · ${how}${ms}`;
+/** Checks about a whole domain: one line per domain, however many links point at it. */
+const DOMAIN_LEVEL: ReadonlySet<CheckTool> = new Set(["domain_age", "lookalike_domain", "official_site"]);
+const LINK_LEVEL: ReadonlySet<CheckTool> = new Set(["safe_browsing", "follow_link"]);
+
+/** A link's domain ("www.dhl.com/x?y" -> "dhl.com"); other targets (brands, numbers) as they are. */
+function traceTarget(target: string): string {
+  if (!/^h(?:tt|xx)ps?:\/\//i.test(target)) return target;
+  try {
+    return new URL(target.replace(/^hxxp/i, "http")).hostname.replace(/^www\./, "");
+  } catch {
+    return target;
+  }
+}
+
+export interface TraceLine {
+  tool: CheckTool;
+  target: string;
+  /** How many trace entries this line stands for (links on the same domain). */
+  count: number;
+  always: boolean;
+  reason?: string;
+  unavailable: boolean;
+}
+
+/**
+ * The trace as the bot shows it: domains instead of full links, and one line per check, with
+ * domain-level checks (age, look-alike, official site) merged across links on the same domain.
+ * Link-level checks on the same domain merge too, with a count. No per-check timings.
+ */
+export function traceLines(trace: TraceEntry[]): TraceLine[] {
+  const out = new Map<string, TraceLine>();
+  const links = new Map<string, Set<string>>();
+  for (const e of trace) {
+    const target = traceTarget(e.target);
+    const key = DOMAIN_LEVEL.has(e.tool) || LINK_LEVEL.has(e.tool) ? `${e.tool}|${target.toLowerCase()}` : `${e.tool}|${e.target.toLowerCase()}|${e.id}`;
+    const prev = out.get(key);
+    if (!links.has(key)) links.set(key, new Set());
+    links.get(key)!.add(e.target.toLowerCase());
+    if (!prev) {
+      out.set(key, { tool: e.tool, target, count: 1, always: e.always, ...(e.reason ? { reason: e.reason } : {}), unavailable: !!e.unavailable });
+    } else {
+      // Different links on one domain: "(2 links)". Domain-level checks stay one line, no count.
+      if (LINK_LEVEL.has(e.tool)) prev.count = links.get(key)!.size;
+      prev.always ||= e.always;
+      prev.reason ??= e.reason;
+      prev.unavailable ||= !!e.unavailable;
+    }
+  }
+  return [...out.values()];
+}
+
+function traceLine(l: TraceLine, n: number): string {
+  const how = l.reason ? `agent chose: ${t(l.reason, Math.min(n, 140))}` : l.always ? "always checked" : "agent chose";
+  const many = l.count > 1 ? ` (${l.count} links)` : "";
+  return `${escapeHtml(CHECK_TOOL_LABEL[l.tool])} · ${t(l.target, 80)}${many} · ${how}${l.unavailable ? " · couldn't run" : ""}`;
 }
 
 const seconds = (ms: number) => `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)} s`;
@@ -69,11 +121,12 @@ export const shownRows = (r: CheckResponse) => r.evidence.filter((e) => e.status
 
 export function formatResult(r: CheckResponse): string {
   const top = shownRows(r).slice(0, 3);
-  const total = r.evidence.length + r.trace.length;
+  const trace = traceLines(r.trace);
+  const total = r.evidence.length + trace.length;
   // Shrink until it fits: drop expandable lines from the end (trace first), then shorten texts.
   for (const n of [400, 220, 120]) {
     for (let keep = total; keep >= 0; keep--) {
-      const html = build(r, top, n, keep);
+      const html = build(r, top, trace, n, keep);
       if (html.length <= TELEGRAM_MAX_CHARS) return html;
     }
   }
@@ -81,7 +134,7 @@ export function formatResult(r: CheckResponse): string {
 }
 
 /** `keep`: how many expandable lines (evidence rows, then trace entries) to include. */
-function build(r: CheckResponse, top: EvidenceItem[], n: number, keep: number): string {
+function build(r: CheckResponse, top: EvidenceItem[], trace: TraceLine[], n: number, keep: number): string {
   const out: string[] = [];
   out.push(`<b>${escapeHtml(VERDICT_LABEL[r.verdict].toUpperCase())}</b>`);
   out.push(t(r.explanation.headline, n));
@@ -98,20 +151,23 @@ function build(r: CheckResponse, top: EvidenceItem[], n: number, keep: number): 
     out.push("", "Nothing we checked came back red, amber or as an official match.");
   }
 
-  if (r.whatToDo.length) {
+  // Steps always numbered by us (any marker the model added is removed); the caution line
+  // belongs to the same section, after the steps.
+  const steps = r.whatToDo.map(stepText).filter(Boolean);
+  if (steps.length || r.caution) {
     out.push("", "<b>What to do</b>");
-    r.whatToDo.forEach((step, i) => out.push(`${i + 1}. ${t(step, n)}`));
+    steps.forEach((step, i) => out.push(`${i + 1}. ${t(step, n)}`));
+    if (r.caution) out.push(t(r.caution, n));
   }
-  if (r.caution) out.push(t(r.caution, n));
 
-  if (r.evidence.length || r.trace.length) {
+  if (r.evidence.length || trace.length) {
     const ev = r.evidence.slice(0, keep).map((e) => evidenceLine(e, n, true));
-    const tr = r.trace.slice(0, Math.max(0, keep - r.evidence.length)).map((e) => traceLine(e, n));
-    const dropped = r.evidence.length + r.trace.length - ev.length - tr.length;
+    const tr = trace.slice(0, Math.max(0, keep - r.evidence.length)).map((l) => traceLine(l, n));
+    const dropped = r.evidence.length + trace.length - ev.length - tr.length;
     const parts = [`<b>All evidence (${r.evidence.length})</b>`, ...ev];
     if (tr.length) parts.push(`<b>How ${escapeHtml(brand.name)} checked this</b>\n${tr.join("\n")}`);
     if (dropped) parts.push(`… ${dropped} more line${dropped === 1 ? "" : "s"} not shown (Telegram's length limit).`);
-    else if (r.trace.length) parts.push(statsLine(r));
+    else if (trace.length) parts.push(statsLine(r));
     out.push("", `<blockquote expandable>${parts.join("\n\n")}</blockquote>`);
   }
 

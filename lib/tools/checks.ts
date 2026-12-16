@@ -1,7 +1,7 @@
 import type { Claims } from "@/lib/extract/types";
 import { domainInfo } from "@/lib/net/domain";
 import { NetError } from "@/lib/net/http";
-import { findOfficialByName } from "@/lib/official/registry";
+import { findOfficialByName, isBrandName } from "@/lib/official/registry";
 import { defaultToolDeps, type ToolDeps } from "./deps";
 import * as domainAge from "./domainAge";
 import * as linkFollower from "./linkFollower";
@@ -81,7 +81,7 @@ export async function runChecks(claims: Claims, opts: CheckOptions = {}): Promis
   const requestsMoney = claims.requestedActions.some((a) => a === "pay" || a === "send_money");
 
   // Shared lookups, started at once: official site, and domain age per site (deduplicated).
-  const officialP = sender.name ? officialSite.resolveOfficial(sender, deps).catch(() => "error" as const) : Promise.resolve(null);
+  const officialP = isBrandName(sender.name) ? officialSite.resolveOfficial(sender, deps).catch(() => "error" as const) : Promise.resolve(null);
   const ages = new Map<string, Promise<ToolResult[]>>();
   const ageFor = (host: string) => {
     const key = siteKey(host);

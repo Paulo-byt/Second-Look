@@ -41,7 +41,8 @@ e) **API keys server-side only.** Never `NEXT_PUBLIC_` a key; never send one to 
 f) **Every tool returns** `{ name, kind: "fact"|"pattern", status: "red"|"amber"|"green"|"unknown",
    finding, evidence, source }` (`lib/tools/types.ts`), built with `toolResult()`, with unit tests.
    "fact" = checked against an outside source; "pattern" = inferred from wording. The UI always
-   labels which: VERIFIED FACT / WARNING PATTERN.
+   labels which: VERIFIED FACT / WARNING PATTERN; a neutral (unknown) row is CHECKED (or
+   COULDN'T CHECK), never VERIFIED FACT: `evidenceLabel()` in `lib/tools/types.ts`.
 g) **Never invent evidence.** Demo/test links are real reported phishing URLs from public feeds
    (OpenPhish, phishunt, URLhaus), logged DEFANGED (`hxxps`, `[.]`) in `data/demo/links.json` with
    feed and date and refanged only in memory, or obviously fake domains expected to return "doesn't
@@ -94,7 +95,9 @@ j) **Keep dev-server RAM low** (machine has ~8 GB). No heavy dependencies withou
 - **The agent picks checks; code decides the verdict; the AI only explains it.** The verdict label
   always comes from `decideVerdict()` (`lib/verdict`, pure, exhaustively tested). Never let a model
   output change it.
-- Likely scam needs ≥1 red FACT; a red pattern alone is at most Suspicious. Rules and their order are
+- Likely scam needs ≥1 red FACT; a red pattern alone is at most Suspicious. An investment or
+  earnings pitch with a lure (too good to be true, guaranteed returns, someone else's payout as
+  proof) is Suspicious at least. money_received is only money sent TO THE READER. Rules and their order are
   documented in `lib/verdict/index.ts` and docs/DECISIONS.md.
 - Agent (`lib/agent`): Gemini function calling over `AGENT_TOOLS`. Every call is resolved against
   targets from the message (or a followed redirect) by `resolveCall()`; anything else is refused.
@@ -119,6 +122,11 @@ j) **Keep dev-server RAM low** (machine has ~8 GB). No heavy dependencies withou
   link previews off, ≤4096 chars (trim the expandable blockquote first), no emoji, footer "No
   checker catches every scam." Nothing stored: full evidence travels in the expandable blockquote.
   Never log update content (ids and kinds only).
+- Links shown anywhere (evidence, trace, explanation, steps, bot) drop tracking/referral parameters
+  (`?c=`, `utm_*`, `ref=`...): `displayUrl()` / `scrubLinks()` (`lib/net/url.ts`); every event
+  leaves `runCheck` through `scrubEvent()` (`lib/agent/scrub.ts`). Never the message text itself.
+- The official-site lookup runs only for a named brand (`isBrandName()`), never a short code or a
+  number. `telegram:set-webhook` reads only the one-time `TELEGRAM_LIVE_BOT_TOKEN` (never a file).
 - Per-person limit (`lib/rate-limit.ts`, 6 per 10 min): web by IP, Telegram by user id; keys
   hashed, in memory. Stored example chips don't count. Friendly 429, never a raw error.
 - Docs and BotFather texts: `docs/telegram.md`. Dev-only asset pages: `app/brand-assets/*` (404 in

@@ -44,8 +44,14 @@ const BANNED: RegExp[] = [
 export const BANNED_WORDS_FOR_PROMPT =
   '"safe", "legit", "legitimate", "genuine", "guaranteed", "authentic", "100%", "nothing to worry"; Pidgin "no wahala", "no shaking", "e real", "na original"; and their equivalents in any other language (e.g. "sûr", "sans danger", "légitime", "seguro")';
 
+/**
+ * Describing an investment lure ("it promises guaranteed returns") names the scam's claim; it is
+ * never a promise to the reader. Only these exact phrases are let through.
+ */
+const LURE_PHRASE = /\bguaranteed\s+(?:daily\s+|weekly\s+|monthly\s+|fixed\s+|high\s+)?(?:returns?|profits?|income|earnings|payouts?|interest)\b/gi;
+
 export function isUnsafeText(text: string): boolean {
-  const t = text.replace(/\bSafe Browsing\b/g, "");
+  const t = text.replace(/\bSafe Browsing\b/g, "").replace(LURE_PHRASE, "");
   return BANNED.some((re) => re.test(t));
 }
 

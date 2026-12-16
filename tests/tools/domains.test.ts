@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { findOfficialByName, isOfficialFor, OFFICIAL_SITES, officialOwnerOf } from "@/lib/official/registry";
+import { findOfficialByName, isBrandName, isOfficialFor, OFFICIAL_SITES, officialOwnerOf } from "@/lib/official/registry";
 import { clearWikidataCache } from "@/lib/official/wikidata";
 import { editDistance, findTrick, run as lookalike, skeleton } from "@/lib/tools/lookalikeDomain";
 import { run as officialSite } from "@/lib/tools/officialSite";
@@ -71,6 +71,7 @@ describe("look-alike domains", () => {
   it("is neutral, not green, for an unrelated domain", () => {
     const [r] = check("https://mybet9ja.com/");
     expect(r.status).toBe("unknown");
+    expect(r.finding).toBe("mybet9ja.com doesn't imitate any brand we check against.");
   });
 
   it("only warns for brand names that are ordinary words, unless that brand is claimed", () => {
@@ -136,6 +137,15 @@ describe("official website check", () => {
     }, { calls: base.calls });
     const [r] = await officialSite({ sender: { name: "Bet9ja", type: "other" }, links: [{ url: "http://mybet9ja.com", host: "mybet9ja.com", finalHost: "mybet9ja.com" }], emailDomains: [] }, testDeps({ http }));
     expect(r).toMatchObject({ status: "green", source: "Wikidata Q21485092 (official website, P856)" });
+  });
+
+  it("never looks up a short code or a number as if it were a brand", async () => {
+    const http = fakeHttp({});
+    const rows = await officialSite({ sender: { name: "20232", type: "bank" }, links: [{ url: "https://x.example/", host: "x.example", finalHost: null }], emailDomains: [] }, testDeps({ http }));
+    expect(rows).toEqual([]);
+    expect(http.calls).toHaveLength(0);
+    expect(["20232", "+44 7700 900123", "*123#", "VN-20232", "", null].map(isBrandName)).toEqual([false, false, false, false, false, false]);
+    expect(["DHL", "MTN Nigeria", "Bet9ja", "7-Eleven", "3M Company"].map(isBrandName)).toEqual([true, true, true, true, true]);
   });
 
   it("says so, and never guesses, when the official site can't be confirmed", async () => {

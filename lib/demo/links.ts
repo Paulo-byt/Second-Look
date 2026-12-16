@@ -10,14 +10,18 @@ export interface DemoLink {
   /** Refanged, i.e. a working URL. Never render it as a clickable link. */
   url: string;
   brand: string;
-  kind: "phishing" | "official";
+  /** "reported": a real scam link from a message forwarded while testing (not a public feed). */
+  kind: "phishing" | "official" | "reported";
   feed: string;
   fetchedOn: string;
 }
 
 export const DEMO_LINKS: readonly DemoLink[] = links.links.map((l) => ({ ...l, kind: l.kind as DemoLink["kind"], url: refang(l.url) }));
 
-const byId = new Map(DEMO_LINKS.map((l) => [l.id, l]));
+/** Real scam links from messages people reported while testing: used in test messages only. */
+export const REPORTED_LINKS: readonly DemoLink[] = links.reported.map((l) => ({ ...l, kind: "reported" as const, url: refang(l.url) }));
+
+const byId = new Map([...DEMO_LINKS, ...REPORTED_LINKS].map((l) => [l.id, l]));
 
 export function demoLink(id: string): DemoLink {
   const l = byId.get(id);

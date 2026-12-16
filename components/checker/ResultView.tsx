@@ -7,6 +7,7 @@ import type { CheckView, Stage } from "@/lib/check/view";
 import { brand } from "@/lib/brand";
 import type { Mark } from "@/lib/marks";
 import { SAFE_BROWSING_ADVISORY_URL, SAFE_BROWSING_SOURCE } from "@/lib/tools/attribution";
+import { evidenceLabel } from "@/lib/tools/types";
 import { Card, Eyebrow, EvidenceRow, MarkedText, Skeleton, StatusDot, VerdictBanner } from "@/components/ui";
 import { CheckList, CheckTrace } from "./CheckList";
 import { ClaimsPanel } from "./ClaimsPanel";
@@ -124,8 +125,10 @@ function EvidenceSection({
   // Red, amber and official-match rows first; neutral rows fold under "Also checked".
   const shown = evidence.filter((r) => r.status !== "unknown");
   const folded = evidence.filter((r) => r.status === "unknown");
-  const facts = evidence.filter((r) => r.kind === "fact").length;
-  const patterns = evidence.length - facts;
+  // Counted by the label each row shows: neutral rows are "checked", not verified facts.
+  const facts = evidence.filter((r) => evidenceLabel(r) === "Verified fact").length;
+  const patterns = evidence.filter((r) => evidenceLabel(r) === "Warning pattern").length;
+  const checked = evidence.length - facts - patterns;
   const usesSafeBrowsing = evidence.some((r) => r.source === SAFE_BROWSING_SOURCE);
   const row = (r: EvidenceItem, i: number) => (
     <li key={r.id}>
@@ -148,6 +151,7 @@ function EvidenceSection({
         {evidence.length > 0 && (
           <p className="font-mono text-label uppercase text-subtle">
             {facts} verified fact{facts === 1 ? "" : "s"} · {patterns} warning pattern{patterns === 1 ? "" : "s"}
+            {checked > 0 && ` · ${checked} checked`}
           </p>
         )}
       </div>

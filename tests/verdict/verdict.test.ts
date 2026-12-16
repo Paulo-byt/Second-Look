@@ -308,9 +308,66 @@ async function fixture(id: string): Promise<{ claims: Claims; evidence: ToolResu
       };
     case "genuine-friend":
       return { claims: claims({ kind: "other", sender: { type: "family_or_friend" }, actions: ["reply"] }), evidence: [] };
+    case "usdt-miner-testimony": {
+      // A forwarded payout "testimony" with a receipt: nothing says money was sent to the reader.
+      const url = demoLink("usdt-miner-minecoree").url; // real reported link, defanged on disk
+      return {
+        claims: claims({ kind: "investment_or_earnings", sender: { type: "other" }, links: [url], actions: ["click_link"], patterns: ["fake_testimonial", "guaranteed_returns"] }),
+        evidence: [
+          sbClear,
+          ...lookalikeDomain.run({ url, host: new URL(url).hostname, claimedBrand: null }),
+          fact("Domain registration", "unknown", { finding: "The domain was registered 3 months ago." }),
+          pattern("fake_testimonial"),
+          pattern("guaranteed_returns"),
+        ],
+      };
+    }
   }
   throw new Error(`no fixture for ${id}`);
 }
+
+describe("investment and earnings pitches", () => {
+  const pitch = (patterns: PatternType[], extra: ToolResult[] = []) => {
+    const c = claims({ kind: "investment_or_earnings", links: ["https://miner.example/r"], actions: ["click_link"], patterns });
+    return decideVerdict({ claims: c, evidence: [...patterns.map(pattern), ...extra] });
+  };
+
+  it.each([["too_good_to_be_true"], ["guaranteed_returns"], ["fake_testimonial"]] as PatternType[][])("%s makes it Suspicious at least", (p) => {
+    const v = pitch([p]);
+    expect(v.verdict).toBe("suspicious");
+    expect(v.reasons).toContain("investment_lure");
+  });
+
+  it("is Likely scam with a red fact", () => {
+    expect(pitch(["fake_testimonial"], [sbListed("https://miner.example/r")]).verdict).toBe("likely_scam");
+  });
+
+  it("without a lure, the rule doesn't fire on its own", () => {
+    expect(pitch([]).reasons).not.toContain("investment_lure");
+    expect(decideVerdict({ claims: claims({ kind: "marketing", patterns: ["fake_testimonial"] }), evidence: [pattern("fake_testimonial")] }).reasons).not.toContain("investment_lure");
+  });
+
+  it("says don't deposit and that receipts prove nothing; never 'check your balance'", () => {
+    const v = pitch(["fake_testimonial", "guaranteed_returns"]);
+    const ids = v.actions.map((a) => a.id);
+    expect(ids.slice(0, 2)).toEqual(["no_deposit", "receipts_prove_nothing"]);
+    expect(ids).not.toContain("check_balance");
+    expect(actionText("no_deposit", "en")).toBe("Don't deposit money. Platforms that show big withdrawals to get new deposits usually stop paying once you've paid in.");
+    expect(actionText("receipts_prove_nothing", "en")).toBe("Screenshots of receipts are easy to fake; they prove nothing.");
+  });
+
+  it("money received is only about money sent to the reader: a testimony isn't Can't confirm", async () => {
+    const { claims: c, evidence } = await fixture("usdt-miner-testimony");
+    const v = decideVerdict({ claims: c, evidence });
+    expect(v.verdict).toBe("suspicious");
+    expect(v.verdict).not.toBe("cant_confirm");
+  });
+
+  it("new warning patterns read plainly", () => {
+    expect(pattern("fake_testimonial")).toMatchObject({ kind: "pattern", status: "amber", name: "Someone else's payout as proof" });
+    expect(pattern("guaranteed_returns")).toMatchObject({ kind: "pattern", status: "amber", name: "Guaranteed returns" });
+  });
+});
 
 describe("every test message gets its expected verdict", () => {
   it.each(TEST_MESSAGES.map((m) => [m.id, m.expect.verdict] as const))("%s -> %s", async (id, expected) => {

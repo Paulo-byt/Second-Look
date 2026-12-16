@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { isIpLiteral, isPublicIp } from "@/lib/net/address";
 import { domainInfo } from "@/lib/net/domain";
 import { assertFetchableUrl, classifyNetError, guardedLookup, NetError, USER_AGENT } from "@/lib/net/http";
-import { displayRawLink, displayUrl } from "@/lib/net/url";
+import { displayRawLink, displayUrl, scrubLinks } from "@/lib/net/url";
 import { defang, refang } from "@/lib/demo/defang";
 
 describe("isPublicIp (SSRF guard)", () => {
@@ -120,6 +120,20 @@ describe("links shown in the UI", () => {
 
   it("keeps an obfuscated link as written, minus tracking", () => {
     expect(displayRawLink("hxxps://bad[.]example/x?utm_medium=sms")).toBe("hxxps://bad[.]example/x");
+  });
+
+  it("drops referral codes such as ?c= (a live leak: ?c=<referral code> in the bot's trace)", () => {
+    expect(displayUrl("https://miner.example/register?c=gamerush0522")).toBe("https://miner.example/register");
+    expect(displayUrl("https://x.example/?cid=1&ref_code=2&invite_code=3&inviter=4&page=5")).toBe("https://x.example/?page=5");
+  });
+
+  it("scrubs every link inside a sentence, with or without a scheme, defanged or not", () => {
+    expect(scrubLinks("Go to https://miner.example/r?c=abc&page=2. Then pay.")).toBe("Go to https://miner.example/r?page=2. Then pay.");
+    expect(scrubLinks("It opens miner.example/r?ref=abc and asks for USDT")).toBe("It opens miner.example/r and asks for USDT");
+    expect(scrubLinks("See hxxps://miner[.]example/x?utm_source=sms, then")).toBe("See hxxps://miner[.]example/x, then");
+    expect(scrubLinks("Two: a.example?c=1 and b.example/p?id=7&fbclid=z")).toBe("Two: a.example and b.example/p?id=7");
+    // No link, or no query: unchanged.
+    for (const s of ["Why? Because.", "Is it 45.00? Yes.", "mail me at a@b.example?", "https://ok.example/path"]) expect(scrubLinks(s)).toBe(s);
   });
 });
 

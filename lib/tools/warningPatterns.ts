@@ -19,12 +19,14 @@ export const PATTERN_FINDING: Record<PatternType, string> = {
   secrecy: "It asks you to keep it secret, which stops you checking with someone.",
   new_number: "It says the sender has a new number, a common way to impersonate someone you know.",
   threat: "It threatens a penalty, block or loss if you don't act.",
-  prize: "It offers a prize or reward you didn't enter for.",
+  prize: "It offers a prize or reward.",
   too_good_to_be_true: "The offer is too good to be true.",
   payment_redirect: "It asks you to pay into a new or unusual account.",
   unexpected_fee: "It asks for a fee to release a parcel, unlock an account, claim a prize or start a job. Scams often start this way.",
   credential_request: "It asks for a code, password, PIN or recovery phrase. Real organisations never ask for these.",
   impersonation: "It presents itself as someone it may not be.",
+  fake_testimonial: "It shows someone else's payout or receipt as proof. Screenshots like these are easy to fake.",
+  guaranteed_returns: "It promises fixed or guaranteed profits. Real investments can't promise that.",
 };
 
 const RED: ReadonlySet<PatternType> = new Set(["credential_request"]);

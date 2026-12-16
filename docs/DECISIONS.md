@@ -2,6 +2,70 @@
 
 Newest first. Each entry: what, why, and what would change it.
 
+## 2026-12-16: Phase 4 fixes (from real Telegram testing)
+
+### Labels: CHECKED for neutral rows
+
+"VERIFIED FACT" on a grey row ("registered 8 months ago", "not on Safe Browsing's list") read as
+if we had verified something reassuring. Now one function, `evidenceLabel()`, gives every surface
+(web, bot, the explanation prompt) the same labels: VERIFIED FACT only for a fact that found
+something (red, amber, green), WARNING PATTERN for patterns, CHECKED for a neutral row, and
+COULDN'T CHECK for a check that couldn't run ("checked" would be untrue there). The web's count
+line adds "n checked".
+
+### Tracking parameters never shown
+
+A referral code (`?c=…`) leaked into the bot's trace: `c` wasn't on the tracking list. The list
+now covers short referral keys (`c`, `cid`, `ref_*`, invite and share ids), and `scrubLinks()`
+cleans links inside any text. `runCheck` sends every event and the result through
+`scrubEvent()` / `scrubResult()`, so the web, the bot and the stored chips get clean links; the
+bot formatter scrubs again. The checks themselves still use the full link. The message text, its
+highlights and quotes are untouched: they must stay exact substrings of what the person pasted.
+
+### Official-site lookup: named brands only
+
+A screenshot from the short code "20232" sent "20232" to Wikidata as a brand. `isBrandName()`
+(at least two letters, more letters than digits) now gates the guardrail, the agent's allowed
+targets and the tool itself.
+
+### Telegram trace and steps
+
+The trace shows domains instead of links, one line per check. Domain-level checks (age, look-alike,
+official site) appear once per domain; link-level checks on one domain merge with "(n links)".
+The agent's reason stays; per-check timings go (the total stays). "What to do" is always numbered
+by us: any marker the model added ("1.", "-") is removed first, and the caution line sits in the
+same section (also on the web when there are no steps).
+
+### Investment and earnings lures
+
+A real forwarded "USDT miner" withdrawal testimony (someone else's receipt, a sign-up link) came
+back "Can't confirm from the message" with "check your balance", because the reader read it as
+money received. Now:
+- claimKind `investment_or_earnings` (mining, trading, crypto yield, "double your money",
+  withdrawal testimonies, referral earnings); money_received only when money was sent to the
+  reader. A receipt shown as someone else's proof doesn't make the bank the sender.
+- Patterns `fake_testimonial` and `guaranteed_returns`.
+- Verdict: investment_or_earnings plus too_good_to_be_true, guaranteed_returns or
+  fake_testimonial is Suspicious at least (Likely scam with any red fact, as always). Steps: don't
+  deposit; receipts prove nothing; then the usual ones.
+- Photo + caption: the model is told to read both as one message and transcribe only the image.
+- The wording check bans "guaranteed"; describing the lure needs it, so "guaranteed returns /
+  profits / income / earnings / payouts / interest" alone is allowed. "Guaranteed to pay" is
+  still rejected.
+- Test message `usdt-miner-testimony` (no names or account numbers; the link is the real one,
+  logged defanged in `data/demo/links.json` under `reported`, kept apart from the feed links).
+  Live: Suspicious, 6 Gemini calls, ~27 s through the bot's handler.
+- Prompt versions: `extract-v8`, `agent-v3`; the chip cache was regenerated.
+
+### set-webhook: one-time token only
+
+`telegram:set-webhook` reads the production token only from `TELEGRAM_LIVE_BOT_TOKEN`, set in the
+shell for one command; it never falls back to `TELEGRAM_BOT_TOKEN` (the dev bot's, in
+`.env.local`) and refuses if any `.env*` file defines the live variable. It prints the bot's
+username from `getMe`, refuses unless it is `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME`, and afterwards
+prints `getWebhookInfo` (URL, pending updates, last error). Both Telegram scripts run Node with
+`--dns-result-order=ipv4first`: Telegram over IPv6 hangs on this network.
+
 ## 2026-12-16: Phase 4 (polish and Telegram bot)
 
 ### Planning call: minimal thinking, fewer tools

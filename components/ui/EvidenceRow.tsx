@@ -1,12 +1,19 @@
-import { BadgeCheck, ScanText, TextSearch } from "lucide-react";
+import { BadgeCheck, CircleDashed, ScanText, Search, TextSearch } from "lucide-react";
 import type { CSSProperties } from "react";
-import type { ToolResult } from "@/lib/tools/types";
+import { evidenceLabel, type EvidenceLabel, type ToolResult } from "@/lib/tools/types";
 import { cx } from "@/lib/cx";
 import { Tag } from "./Chip";
 import { EvidenceValue } from "./EvidenceValue";
 import { StatusDot } from "./StatusDot";
 
 const STAGGER_MS = 80;
+
+const LABEL_ICON: Record<EvidenceLabel, typeof BadgeCheck> = {
+  "Verified fact": BadgeCheck,
+  "Warning pattern": ScanText,
+  Checked: Search,
+  "Couldn't check": CircleDashed,
+};
 
 /** "15 Dec 2026" (UTC, so server and browser agree). */
 function formatCheckedAt(iso: string): string {
@@ -15,7 +22,8 @@ function formatCheckedAt(iso: string): string {
 }
 
 /**
- * One piece of evidence: status dot, kind label (VERIFIED FACT / WARNING PATTERN),
+ * One piece of evidence: status dot, label (VERIFIED FACT / WARNING PATTERN for findings,
+ * CHECKED / COULDN'T CHECK for neutral rows: evidenceLabel()),
  * finding, mono evidence value, source, a RED FLAG stamp on red rows, "Official match" on
  * green ones, and "Checked on <date>" for stored (snapshot) results. Grey rows carry no stamp:
  * their finding says what happened.
@@ -37,8 +45,8 @@ export function EvidenceRow({
   active?: boolean;
   onShowInMessage?: () => void;
 }) {
-  const isFact = result.kind === "fact";
-  const KindIcon = isFact ? BadgeCheck : ScanText;
+  const label = evidenceLabel(result);
+  const KindIcon = LABEL_ICON[label];
   const animated = index !== undefined;
   const style: CSSProperties | undefined = animated ? { animationDelay: `${index * STAGGER_MS}ms` } : undefined;
 
@@ -59,9 +67,9 @@ export function EvidenceRow({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-mono text-label uppercase">
-              <span className={cx("inline-flex items-center gap-1.5", isFact ? "text-text-2" : "text-muted")}>
+              <span className={cx("inline-flex items-center gap-1.5", label === "Verified fact" ? "text-text-2" : "text-muted")}>
                 <KindIcon aria-hidden className="size-3.5" strokeWidth={2} />
-                {isFact ? "Verified fact" : "Warning pattern"}
+                {label}
               </span>
               <span aria-hidden className="text-subtle">
                 /

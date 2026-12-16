@@ -2,6 +2,7 @@ import type { Action, Channel, ClaimKind, PatternType, SenderType } from "@/lib/
 
 export const CLAIM_KIND_LABEL: Record<ClaimKind, string> = {
   money_received: "Money received",
+  investment_or_earnings: "An investment or earnings scheme",
   account_problem: "A problem with your account",
   delivery: "A delivery",
   prize_or_airdrop: "A prize or airdrop",
@@ -59,6 +60,8 @@ export const PATTERN_LABEL: Record<PatternType, string> = {
   unexpected_fee: "Unexpected fee",
   credential_request: "Asks for codes or passwords",
   impersonation: "Impersonation",
+  fake_testimonial: "Someone else's payout as proof",
+  guaranteed_returns: "Guaranteed returns",
 };
 
 /** Actions that hand something to the sender. */

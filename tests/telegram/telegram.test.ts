@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CheckEvent, CheckResponse, EvidenceItem, TraceEntry } from "@/lib/check/types";
 import { CHECK_LIMIT, createRateLimiter } from "@/lib/rate-limit";
 import { TelegramError, type TelegramApi } from "@/lib/telegram/api";
-import { defangText, escapeHtml, formatResult, TELEGRAM_MAX_CHARS } from "@/lib/telegram/format";
+import { defangText, escapeHtml, formatResult, TELEGRAM_MAX_CHARS, traceLines } from "@/lib/telegram/format";
 import { handleUpdate, pickPhoto, progressText, recentIds, TEXT, type BotDeps } from "@/lib/telegram/handler";
 import type { TgMessage, TgUpdate } from "@/lib/telegram/types";
 import { toolResult } from "@/lib/tools/types";
@@ -411,13 +411,73 @@ describe("telegram result format", () => {
     expect(inc).toContain("Couldn't run: Google Safe Browsing. Try again in a minute.");
   });
 
-  it("neutral rows say 'no signal' (or 'couldn't run'), never anything that sounds like a match", () => {
+  it("neutral rows are CHECKED (or COULDN'T CHECK), never VERIFIED FACT", () => {
     const html = formatResult(
-      result({ evidence: [row("e1", { status: "unknown" }), row("e2", { status: "unknown", unavailable: true, name: "Google Safe Browsing" })] }),
+      result({
+        evidence: [
+          row("e1"),
+          row("e2", { name: "Domain registration", status: "unknown", finding: "parcel-track.example was registered 8 months ago." }),
+          row("e3", { status: "unknown", unavailable: true, finding: "Couldn't reach Google Safe Browsing." }),
+        ],
+      }),
     );
-    expect(html).toContain("· no signal ·");
-    expect(html).toContain("· couldn't run · Google Safe Browsing");
-    expect(html).not.toContain("unconfirmed");
+    expect(html).toContain("<b>CHECKED</b> · Domain registration\nparcel-track[.]example was registered 8 months ago.");
+    expect(html).toContain("<b>COULDN'T CHECK</b> · Google Safe Browsing\nCouldn't reach");
+    expect(html).toContain("<b>VERIFIED FACT</b> · red flag · Google Safe Browsing");
+    expect(html.match(/VERIFIED FACT/g)).toHaveLength(2); // the red row: top lines + full evidence
+    expect(html).not.toMatch(/unconfirmed|no signal/);
+  });
+
+  it("trace: domains not links, one line per check, domain-level checks merged, no per-check timings", () => {
+    const a = "https://www.minecore.example/r?c=gamerush0522";
+    const b = "https://minecore.example/login";
+    const trace = [
+      entry("c1", { tool: "safe_browsing", target: a }),
+      entry("c2", { tool: "domain_age", target: "minecore.example" }),
+      entry("c3", { tool: "lookalike_domain", target: a }),
+      entry("c4", { tool: "safe_browsing", target: b, round: 2 }),
+      entry("c5", { tool: "domain_age", target: "minecore.example", round: 2 }),
+      entry("c6", { tool: "lookalike_domain", target: b, round: 2 }),
+      entry("c7", { tool: "follow_link", target: a, always: false, reason: "See where the referral link really goes." }),
+      entry("c8", { tool: "official_site", target: "DHL Express" }),
+      entry("c9", { tool: "phone_check", target: "+447700900123", always: false, reason: "The number is the only contact." }),
+    ];
+    expect(traceLines(trace).map((l) => `${l.tool}:${l.target}:${l.count}`)).toEqual([
+      "safe_browsing:minecore.example:2",
+      "domain_age:minecore.example:1",
+      "lookalike_domain:minecore.example:1",
+      "follow_link:minecore.example:1",
+      "official_site:DHL Express:1",
+      "phone_check:+447700900123:1",
+    ]);
+    const html = formatResult(result({ trace, stats: { geminiCalls: 3, toolRounds: 2, checks: 9, ms: 14200 } }));
+    const how = html.slice(html.indexOf("How Second Look checked this"));
+    expect(how).toContain("Google Safe Browsing · minecore[.]example (2 links) · always checked\n");
+    expect(how).toContain("Domain age · minecore[.]example · always checked\n");
+    expect(how).toContain("Where the link goes · minecore[.]example · agent chose: See where the referral link really goes.\n");
+    expect(how).toContain("Phone number · +447700900123 · agent chose: The number is the only contact.");
+    expect(how).not.toMatch(/gamerush|\?c=|\/login|https?:|hxxp/);
+    expect(how).not.toMatch(/ · \d+\.\d s\n/); // no per-check timing
+    expect(how).toContain("9 checks · 2 rounds · 3 AI calls · 14 s");
+  });
+
+  it("never shows tracking or referral parameters, wherever a link appears", () => {
+    const html = formatResult(
+      result({
+        explanation: { headline: "It sends you to minecore.example/r?c=gamerush0522 to sign up.", bullets: [], source: "ai", lang: "en" },
+        evidence: [row("e1", { finding: "Listed: https://minecore.example/r?ref=abc&utm_source=sms&page=2", evidence: "https://minecore.example/r?c=x" })],
+      }),
+    );
+    expect(html).not.toMatch(/gamerush|ref=abc|utm_|c=x/);
+    expect(html).toContain("minecore[.]example/r to sign up.");
+    expect(html).toContain("hxxps://minecore[.]example/r?page=2");
+  });
+
+  it("What to do: always numbered by us (model markers removed), caution line included", () => {
+    const html = formatResult(result({ whatToDo: ["1. Don't pay.", "- Block the sender.", "3) Report it."], caution: "Never pay a fee to claim a prize." }));
+    expect(html).toContain("<b>What to do</b>\n1. Don't pay.\n2. Block the sender.\n3. Report it.\nNever pay a fee to claim a prize.\n");
+    const onlyCaution = formatResult(result({ whatToDo: [], caution: "Never pay a fee to claim a prize." }));
+    expect(onlyCaution).toContain("<b>What to do</b>\nNever pay a fee to claim a prize.");
   });
 
   it("Pidgin headline and steps pass through as written", () => {

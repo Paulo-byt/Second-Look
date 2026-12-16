@@ -16,8 +16,8 @@
     "eval:tools": "vitest run --config vitest.live.config.mts eval-tools",
     "snapshot:demo": "vitest run --config vitest.live.config.mts snapshot-demo",
     "models": "node scripts/list-models.mjs",
-    "bot:dev": "node --env-file-if-exists=.env.local scripts/bot-dev.mjs",
-    "telegram:set-webhook": "node --env-file-if-exists=.env.local scripts/telegram-set-webhook.mjs"
+    "bot:dev": "node --dns-result-order=ipv4first --env-file-if-exists=.env.local scripts/bot-dev.mjs",
+    "telegram:set-webhook": "node --dns-result-order=ipv4first --env-file-if-exists=.env.local scripts/telegram-set-webhook.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.9.0",

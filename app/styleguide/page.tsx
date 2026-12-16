@@ -132,7 +132,7 @@ export default function StyleguidePage() {
             <p className="font-mono text-detail text-text-2">parcel-redelivery-fee.example · no DNS record (NXDOMAIN)</p>
           </Specimen>
           <Specimen label="Label · 12px · 0.09em">
-            <p className="font-mono text-label uppercase text-subtle">Verified fact / Domain registration</p>
+            <p className="font-mono text-label uppercase text-subtle">Verified fact / Google Safe Browsing</p>
           </Specimen>
         </Section>
 
@@ -230,7 +230,7 @@ export default function StyleguidePage() {
           </div>
         </Section>
 
-        <Section id="sg-evidence" title="Evidence rows" note="Kind is always labelled: VERIFIED FACT (checked against an outside source) or WARNING PATTERN (from the wording).">
+        <Section id="sg-evidence" title="Evidence rows" note="Every row is labelled: VERIFIED FACT (an outside source found something) or WARNING PATTERN (from the wording); a neutral row says CHECKED, or COULDN'T CHECK when the check couldn't run.">
           <ul className="space-y-3">
             {[...ev, officialMatch].map((e) => (
               <li key={e.name}>

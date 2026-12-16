@@ -78,5 +78,16 @@
       "fetchedOn": "2026-12-15",
       "liveCheck": "2026-12-16 (npm run eval:tools): official (Wikidata); reached after 1 redirect"
     }
+  ],
+  "reportedAbout": "Real scam links from messages forwarded to the dev bot while testing (not from a public feed). Same rules: stored defanged, refanged only in memory, never opened in a browser. Used in test messages; no stored snapshot.",
+  "reported": [
+    {
+      "id": "usdt-miner-minecoree",
+      "url": "hxxps://minecoree[.]com",
+      "brand": "(none: an investment scheme)",
+      "kind": "reported",
+      "feed": "user report: a real message forwarded to the dev bot",
+      "fetchedOn": "2026-12-16"
+    }
   ]
 }

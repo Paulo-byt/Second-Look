@@ -1,4 +1,4 @@
-import { findOfficialByName, isOfficialFor, OFFICIAL_SITES, sourceLabel, type OfficialEntry } from "@/lib/official/registry";
+import { findOfficialByName, isBrandName, isOfficialFor, OFFICIAL_SITES, sourceLabel, type OfficialEntry } from "@/lib/official/registry";
 import { wikidataOfficialSite } from "@/lib/official/wikidata";
 import { domainInfo } from "@/lib/net/domain";
 import type { SenderType } from "@/lib/extract/schema";
@@ -31,6 +31,8 @@ export async function resolveOfficial(
   deps: ToolDeps,
   list: readonly OfficialEntry[] = OFFICIAL_SITES,
 ): Promise<Official | null | "error"> {
+  // Never look up a short code or a number ("20232"): only a named brand.
+  if (!isBrandName(sender.name)) return null;
   const entry = findOfficialByName(sender.name, list);
   if (entry) return { name: entry.name, domains: entry.domains, source: sourceLabel(entry) };
   if (!sender.name || !ORG_TYPES.has(sender.type)) return null;
@@ -51,7 +53,7 @@ export interface OfficialInput {
 
 export function describe(official: Official | null | "error", input: OfficialInput): ToolResult[] {
   const name = input.sender.name;
-  if (!name || !ORG_TYPES.has(input.sender.type)) return [];
+  if (!isBrandName(name) || !ORG_TYPES.has(input.sender.type)) return [];
   if (official === "error") {
     return [row(meta, { status: "unknown", finding: `Couldn't look up ${name}'s official website right now.`, evidence: "", unavailable: true })];
   }

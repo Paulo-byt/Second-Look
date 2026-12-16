@@ -6,6 +6,14 @@ import type { CheckEvent, CheckResponse, CheckStats, EvidenceItem, Explanation, 
  * (client-safe: no server imports). The final `result` event replaces everything with the
  * complete response, so the finished page never depends on how the stream arrived.
  */
+/**
+ * One "What to do" step without any list marker the model may have added ("1.", "2)", "-", "•"):
+ * every surface numbers the steps itself, so they never show "1. 1. Don't pay".
+ */
+export function stepText(step: string): string {
+  return step.replace(/^\s*(?:\(?\d{1,2}[.):]|[-*•–—])\s*/u, "").trim();
+}
+
 export type Stage = Extract<CheckEvent, { type: "stage" }>["stage"];
 
 export interface CheckView {

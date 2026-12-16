@@ -3,7 +3,7 @@ import type { FunctionCall, FunctionDecl } from "@/lib/extract/gemini";
 import type { Claims } from "@/lib/extract/types";
 import { linkKey } from "@/lib/demo/links";
 import { domainInfo } from "@/lib/net/domain";
-import { findOfficialByName } from "@/lib/official/registry";
+import { findOfficialByName, isBrandName } from "@/lib/official/registry";
 import { fetchableUrl } from "@/lib/tools/checks";
 import { siteKey } from "./executor";
 import { isUnsafeText } from "./safety";
@@ -110,7 +110,7 @@ export function allowedTargets(claims: Claims, extraUrls: string[] = []): Allowe
   }
   for (const e of claims.emails) hosts.add(e.domain);
   const brands = new Set<string>();
-  if (claims.claimedSender.name) brands.add(claims.claimedSender.name);
+  if (isBrandName(claims.claimedSender.name)) brands.add(claims.claimedSender.name);
   return { urls, hosts: [...hosts], brands: [...brands], phones: claims.phoneNumbers.map((p) => ({ raw: p.raw, e164: p.e164 })), codes: claims.ussdCodes.map((c) => c.code) };
 }
 
@@ -156,7 +156,7 @@ export function resolveCall(call: FunctionCall, allowed: AllowedTargets, message
       const sender = allowed.brands.find((b) => b.toLowerCase() === want.toLowerCase());
       if (sender) return spec("official_site", sender);
       const listed = findOfficialByName(want);
-      if (listed && messageText.toLowerCase().includes(want.toLowerCase())) return spec("official_site", want);
+      if (listed && isBrandName(want) && messageText.toLowerCase().includes(want.toLowerCase())) return spec("official_site", want);
       return null;
     }
     case "phone_check": {

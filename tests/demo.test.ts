@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { TEST_MESSAGES } from "@/lib/check/examples";
-import { DEMO_LINKS } from "@/lib/demo/links";
+import { DEMO_LINKS, REPORTED_LINKS } from "@/lib/demo/links";
 import { snapshotFor } from "@/lib/demo/snapshot";
 import { isToolResult } from "@/lib/tools/types";
 
@@ -23,14 +23,14 @@ describe("demo links", () => {
     "%s holds no clickable phishing URL",
     (path) => {
       const text = raw(path);
-      for (const l of DEMO_LINKS.filter((x) => x.kind === "phishing")) {
+      for (const l of [...DEMO_LINKS.filter((x) => x.kind === "phishing"), ...REPORTED_LINKS]) {
         expect(text).not.toContain(new URL(l.url).hostname);
       }
     },
   );
 
   it("no source, test, script or doc file holds a phishing hostname in clickable form", () => {
-    const hosts = DEMO_LINKS.filter((x) => x.kind === "phishing").map((l) => new URL(l.url).hostname);
+    const hosts = [...DEMO_LINKS.filter((x) => x.kind === "phishing"), ...REPORTED_LINKS].map((l) => new URL(l.url).hostname);
     const files = ["README.md", "CLAUDE.md", ...["docs", "tests", "lib", "scripts", "components", "app"].flatMap((dir) =>
       (readdirSync(new URL(`../${dir}`, import.meta.url), { recursive: true }) as string[])
         .filter((f) => /\.(ts|tsx|md|json|mjs)$/.test(f))
@@ -38,6 +38,16 @@ describe("demo links", () => {
     )];
     const offenders = files.filter((f) => hosts.some((h) => raw(f).includes(h)));
     expect(offenders).toEqual([]);
+  });
+
+  it("keeps reported scam links (from real messages) defanged, dated and separate from the feed links", () => {
+    expect(REPORTED_LINKS.length).toBeGreaterThan(0);
+    for (const l of REPORTED_LINKS) {
+      expect(l.kind).toBe("reported");
+      expect(l.fetchedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(DEMO_LINKS.some((d) => d.id === l.id)).toBe(false);
+    }
+    expect(raw("data/demo/links.json")).toContain("hxxps://minecoree[.]com");
   });
 
   it("fills test-message placeholders in memory", () => {

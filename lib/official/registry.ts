@@ -31,6 +31,18 @@ export function normalizeName(name: string): string {
     .trim();
 }
 
+/**
+ * Is this sender name a brand we can look up? A short code ("20232"), a phone number
+ * ("+234 803 000 0001") or a name that is mostly digits is not: looking those up on Wikidata
+ * only finds unrelated things. Needs at least two letters, and more letters than digits.
+ */
+export function isBrandName(name: string | null | undefined): name is string {
+  if (!name) return false;
+  const letters = (name.match(/\p{L}/gu) ?? []).length;
+  const digits = (name.match(/\p{N}/gu) ?? []).length;
+  return letters >= 2 && letters > digits;
+}
+
 const CORPORATE = /\b(plc|ltd|limited|inc|llc|nigeria|ng|group|official|support|customer care|team|alert|alerts|services?)\b/g;
 
 /** Finds the curated entry for a claimed sender name, or null. Whole-word matching only. */

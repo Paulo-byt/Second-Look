@@ -295,6 +295,43 @@ describe("extractMessage: screenshots", () => {
     expect(x.messageText).toBe("Pay at paynow.example today");
   });
 
+  it("photo + caption: reads them as one message (receipt in the image, link in the caption)", async () => {
+    const caption = "Join me here: miner-earn.example/r";
+    const shown = "I just withdrew 350,000 from USDT Miner today.\nTransfer receipt: Status Successful\nIt pays 7% daily, guaranteed.";
+    const ai = courierAi({
+      claimKind: "investment_or_earnings",
+      claimedSender: { name: null, type: "other", countryHint: "NG" },
+      links: ["miner-earn.example/r"],
+      amounts: [],
+      requestedActions: ["click_link"],
+      patterns: [
+        { type: "fake_testimonial", quote: "I just withdrew 350,000 from USDT Miner today." },
+        { type: "guaranteed_returns", quote: "It pays 7% daily, guaranteed." },
+      ],
+      highlights: [],
+      extractedText: shown,
+    });
+    const d = deps(JSON.stringify(ai));
+    const x = await extractMessage({ text: caption, image }, d);
+    // The model is told to read both together and to transcribe only the image.
+    const lead = d.calls[0].input.find((p) => p.type === "text");
+    expect(lead && "text" in lead && lead.text).toMatch(/Read them together as ONE message/);
+    expect(lead && "text" in lead && lead.text).toContain(caption);
+    expect(d.calls[0].input.some((p) => p.type === "image")).toBe(true);
+    expect(x.source).toBe("text+screenshot");
+    expect(x.messageText).toBe(`${caption}\n\n${shown}`);
+    expect(x.claims.claimKind).toBe("investment_or_earnings");
+    expect(x.claims.links.map((l) => l.host)).toEqual(["miner-earn.example"]);
+    expect(x.claims.patterns.map((p) => p.type)).toEqual(["fake_testimonial", "guaranteed_returns"]);
+  });
+
+  it("the reading rules keep money_received for money sent to the reader", () => {
+    expect(SYSTEM_INSTRUCTION).toMatch(/money_received = says money arrived in or was credited to THE READER/);
+    expect(SYSTEM_INSTRUCTION).toMatch(/someone else's payout, withdrawal or receipt as proof is investment_or_earnings, never money_received/);
+    expect(SYSTEM_INSTRUCTION).toMatch(/fake_testimonial = /);
+    expect(SYSTEM_INSTRUCTION).toMatch(/guaranteed_returns = /);
+  });
+
   it("combines pasted text with the screenshot text", async () => {
     const d = deps(JSON.stringify(courierAi({ extractedText: read, highlights: [] })));
     const x = await extractMessage({ text: "Got this today", image }, d);

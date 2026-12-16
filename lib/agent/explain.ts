@@ -1,4 +1,5 @@
 import type { EvidenceItem, Explanation, ExplanationBullet, Verdict } from "@/lib/check/types";
+import { stepText } from "@/lib/check/view";
 import { headlineText, templateLang } from "@/lib/verdict";
 import type { AiExplanation } from "./prompt";
 import { contradictsVerdict, isUnsafeText } from "./safety";
@@ -56,7 +57,7 @@ export function validateExplanation(
   if (!bullets.length && ctx.evidence.length) return { ok: false, reason: "no_valid_bullets" };
 
   // What to do and the caution: used only if they keep the shape and pass the same checks.
-  const steps = ai.whatToDo.map(clean).map((s) => s.slice(0, MAX_STEP));
+  const steps = ai.whatToDo.map(clean).map(stepText).map((s) => s.slice(0, MAX_STEP));
   const whatToDo = steps.length === ctx.steps && steps.every((s) => s && !bad(s, ctx.verdict)) ? steps : null;
   const cautionText = ai.caution ? clean(ai.caution).slice(0, MAX_STEP) : "";
   const caution = ctx.hasCaution && cautionText && !bad(cautionText, ctx.verdict) ? cautionText : null;

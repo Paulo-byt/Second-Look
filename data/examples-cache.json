@@ -1,30 +1,25 @@
 {
-  "version": "extract-v7+agent-v2",
+  "version": "extract-v8+agent-v3",
   "defanged": true,
   "entries": {
     "courier-fee": {
       "verdict": "likely_scam",
       "explanation": {
-        "headline": "This message is a likely scam using a fake DHL link to trick you.",
+        "headline": "This message is a likely scam using a fake delivery link and false fee demands.",
         "bullets": [
           {
-            "text": "The link leads to a fake website instead of DHL's official site.",
+            "text": "The link mydhlapp[.]com is flagged as a phishing site by Google Safe Browsing and does not belong to DHL.",
             "evidenceRefs": [
-              "e5",
-              "e3"
+              "e6",
+              "e7"
             ]
           },
           {
-            "text": "Google Safe Browsing flags the link as a phishing or deceptive site.",
-            "evidenceRefs": [
-              "e6"
-            ]
-          },
-          {
-            "text": "The message creates false urgency by demanding a fee within 12 hours.",
+            "text": "The message uses urgency, threats of returning your parcel, and requests an unexpected fee.",
             "evidenceRefs": [
               "e1",
-              "e2"
+              "e2",
+              "e3"
             ]
           }
         ],
@@ -47,7 +42,7 @@
           "finding": "DHL's official website is dhl[.]com. This link goes to mydhlapp[.]com, which is not DHL's.",
           "evidence": "link: mydhlapp[.]com · official: dhl[.]com, dhl[.]co[.]uk, dhl[.]es, dhl[.]com[.]tr, dhl[.]ru, dhlparcel[.]nl, dhlproductosyservicios[.]com",
           "source": "Curated list from Wikidata Q489815 (official website, P856), checked 2026-12-15",
-          "id": "e5",
+          "id": "e6",
           "quotes": [
             "DHL Express",
             "hxxps://mydhlapp[.]com"
@@ -60,7 +55,7 @@
           "finding": "Google Safe Browsing lists this link as a phishing or deceptive site.",
           "evidence": "hxxps://mydhlapp[.]com · SOCIAL_ENGINEERING",
           "source": "Google Safe Browsing",
-          "id": "e6",
+          "id": "e7",
           "quotes": [
             "hxxps://mydhlapp[.]com"
           ]
@@ -72,21 +67,9 @@
           "finding": "mydhlapp[.]com contains the brand name \"dhl\", but it isn't DHL's domain (dhl[.]com).",
           "evidence": "mydhlapp[.]com",
           "source": "Compared with official domains (curated list, Wikidata P856)",
-          "id": "e3",
+          "id": "e4",
           "quotes": [
             "hxxps://mydhlapp[.]com"
-          ]
-        },
-        {
-          "name": "Urgency",
-          "kind": "pattern",
-          "status": "amber",
-          "finding": "It rushes you with a deadline, so you act before you think.",
-          "evidence": "“Pay within 12 hours”",
-          "source": "Wording of the message",
-          "id": "e1",
-          "quotes": [
-            "Pay within 12 hours"
           ]
         },
         {
@@ -96,9 +79,33 @@
           "finding": "It asks for a fee to release a parcel, unlock an account, claim a prize or start a job. Scams often start this way.",
           "evidence": "“A redelivery fee of ₦850 is required.”",
           "source": "Wording of the message",
-          "id": "e2",
+          "id": "e1",
           "quotes": [
             "A redelivery fee of ₦850 is required."
+          ]
+        },
+        {
+          "name": "Urgency",
+          "kind": "pattern",
+          "status": "amber",
+          "finding": "It rushes you with a deadline, so you act before you think.",
+          "evidence": "“Pay within 12 hours here:”",
+          "source": "Wording of the message",
+          "id": "e2",
+          "quotes": [
+            "Pay within 12 hours here:"
+          ]
+        },
+        {
+          "name": "Threat",
+          "kind": "pattern",
+          "status": "amber",
+          "finding": "It threatens a penalty, block or loss if you don't act.",
+          "evidence": "“or your parcel will be returned to sender.”",
+          "source": "Wording of the message",
+          "id": "e3",
+          "quotes": [
+            "or your parcel will be returned to sender."
           ]
         },
         {
@@ -108,7 +115,7 @@
           "finding": "This link goes straight to mydhlapp[.]com. It doesn't redirect.",
           "evidence": "hxxps://mydhlapp[.]com/ (200)",
           "source": "Followed by hand, headers only",
-          "id": "e4",
+          "id": "e5",
           "quotes": [
             "hxxps://mydhlapp[.]com"
           ]
@@ -120,7 +127,7 @@
           "finding": "mydhlapp[.]com was registered 8 months ago (2026-04-06).",
           "evidence": "mydhlapp[.]com · registered 2026-04-06 · registrar: Cloudflare, Inc.",
           "source": "RDAP · rdap[.]verisign[.]com",
-          "id": "e7",
+          "id": "e8",
           "quotes": [
             "hxxps://mydhlapp[.]com"
           ]
@@ -130,23 +137,23 @@
         {
           "quote": "A redelivery fee of ₦850 is required.",
           "status": "red",
-          "reason": "Asks for unexpected delivery fee",
+          "reason": "Demands unexpected delivery fee",
           "evidenceRef": "warning-patterns",
           "evidenceIds": [
-            "e2"
+            "e1"
           ]
         },
         {
           "quote": "hxxps://mydhlapp[.]com",
           "status": "red",
-          "reason": "Suspicious unofficial tracking link",
+          "reason": "Suspicious unofficial link",
           "evidenceRef": "link-follower",
           "evidenceIds": [
-            "e5",
             "e6",
-            "e3",
+            "e7",
             "e4",
-            "e7"
+            "e5",
+            "e8"
           ]
         },
         {
@@ -155,7 +162,7 @@
           "reason": "Creates false urgency",
           "evidenceRef": "warning-patterns",
           "evidenceIds": [
-            "e1"
+            "e2"
           ]
         }
       ],
@@ -198,12 +205,16 @@
         ],
         "patterns": [
           {
-            "type": "urgency",
-            "quote": "Pay within 12 hours"
-          },
-          {
             "type": "unexpected_fee",
             "quote": "A redelivery fee of ₦850 is required."
+          },
+          {
+            "type": "urgency",
+            "quote": "Pay within 12 hours here:"
+          },
+          {
+            "type": "threat",
+            "quote": "or your parcel will be returned to sender."
           }
         ]
       },
@@ -216,9 +227,9 @@
           "target": "hxxps://mydhlapp[.]com",
           "round": 1,
           "always": true,
-          "ms": 1668,
+          "ms": 1458,
           "evidenceIds": [
-            "e6"
+            "e7"
           ]
         },
         {
@@ -227,9 +238,9 @@
           "target": "mydhlapp[.]com",
           "round": 1,
           "always": true,
-          "ms": 2338,
+          "ms": 2369,
           "evidenceIds": [
-            "e7"
+            "e8"
           ]
         },
         {
@@ -238,9 +249,9 @@
           "target": "hxxps://mydhlapp[.]com",
           "round": 1,
           "always": true,
-          "ms": 1138,
+          "ms": 967,
           "evidenceIds": [
-            "e3"
+            "e4"
           ]
         },
         {
@@ -249,9 +260,9 @@
           "target": "DHL Express",
           "round": 1,
           "always": true,
-          "ms": 1138,
+          "ms": 968,
           "evidenceIds": [
-            "e5"
+            "e6"
           ]
         },
         {
@@ -261,9 +272,9 @@
           "round": 1,
           "always": false,
           "reason": "The link claims to be DHL; see where it really goes.",
-          "ms": 1134,
+          "ms": 953,
           "evidenceIds": [
-            "e4"
+            "e5"
           ]
         },
         {
@@ -272,37 +283,43 @@
           "target": "message wording",
           "round": 1,
           "always": true,
-          "ms": 0,
+          "ms": 1,
           "evidenceIds": [
             "e1",
-            "e2"
+            "e2",
+            "e3"
           ]
         }
       ],
       "stats": {
-        "geminiCalls": 3,
+        "geminiCalls": 5,
         "toolRounds": 1,
         "checks": 5,
-        "ms": 19932
+        "ms": 21906
       },
-      "checkedAt": "2026-12-16T12:41:09.766Z"
+      "checkedAt": "2026-12-16T13:55:08.308Z"
     },
     "bvn-suspended": {
       "verdict": "likely_scam",
       "explanation": {
-        "headline": "This message uses a fake website link that does not belong to GTBank.",
+        "headline": "This message is a likely scam using a fake bank link and threats.",
         "bullets": [
           {
-            "text": "The link uses a fake domain that adds extra words to the brand name instead of using gtbank[.]com.",
+            "text": "The message uses a fake look-alike domain instead of GTBank's official website.",
             "evidenceRefs": [
               "e3",
               "e6"
             ]
           },
           {
-            "text": "The message creates false urgency by threatening to restrict your account within 24 hours.",
+            "text": "It tries to scare you by threatening to restrict your account within 24 hours.",
             "evidenceRefs": [
-              "e1",
+              "e1"
+            ]
+          },
+          {
+            "text": "The sender falsely pretends to be GTBank.",
+            "evidenceRefs": [
               "e2"
             ]
           }
@@ -357,27 +374,27 @@
           ]
         },
         {
-          "name": "Urgency",
-          "kind": "pattern",
-          "status": "amber",
-          "finding": "It rushes you with a deadline, so you act before you think.",
-          "evidence": "“restricted in 24hrs”",
-          "source": "Wording of the message",
-          "id": "e1",
-          "quotes": [
-            "restricted in 24hrs"
-          ]
-        },
-        {
           "name": "Threat",
           "kind": "pattern",
           "status": "amber",
           "finding": "It threatens a penalty, block or loss if you don't act.",
-          "evidence": "“permanent blocking”",
+          "evidence": "“your account will be restricted in 24hrs”",
+          "source": "Wording of the message",
+          "id": "e1",
+          "quotes": [
+            "your account will be restricted in 24hrs"
+          ]
+        },
+        {
+          "name": "Impersonation",
+          "kind": "pattern",
+          "status": "amber",
+          "finding": "It presents itself as someone it may not be.",
+          "evidence": "“- GTBank”",
           "source": "Wording of the message",
           "id": "e2",
           "quotes": [
-            "permanent blocking"
+            "- GTBank"
           ]
         },
         {
@@ -409,16 +426,7 @@
         {
           "quote": "BVN has been suspended",
           "status": "red",
-          "reason": "Fear tactics about BVN suspension"
-        },
-        {
-          "quote": "restricted in 24hrs",
-          "status": "amber",
-          "reason": "False urgency to rush you",
-          "evidenceRef": "warning-patterns",
-          "evidenceIds": [
-            "e1"
-          ]
+          "reason": "False security threat"
         },
         {
           "quote": "gtbank-bvn-update[[.]]example/verify",
@@ -431,6 +439,15 @@
             "e6",
             "e5",
             "e7"
+          ]
+        },
+        {
+          "quote": "restricted in 24hrs",
+          "status": "amber",
+          "reason": "Creates false urgency",
+          "evidenceRef": "warning-patterns",
+          "evidenceIds": [
+            "e1"
           ]
         }
       ],
@@ -465,12 +482,12 @@
         ],
         "patterns": [
           {
-            "type": "urgency",
-            "quote": "restricted in 24hrs"
+            "type": "threat",
+            "quote": "your account will be restricted in 24hrs"
           },
           {
-            "type": "threat",
-            "quote": "permanent blocking"
+            "type": "impersonation",
+            "quote": "- GTBank"
           }
         ]
       },
@@ -483,7 +500,7 @@
           "target": "hxxp://gtbank-bvn-update[.]example/verify",
           "round": 1,
           "always": true,
-          "ms": 905,
+          "ms": 582,
           "evidenceIds": [
             "e7"
           ]
@@ -494,7 +511,7 @@
           "target": "gtbank-bvn-update[.]example",
           "round": 1,
           "always": true,
-          "ms": 6,
+          "ms": 65,
           "evidenceIds": [
             "e4"
           ]
@@ -505,7 +522,7 @@
           "target": "hxxp://gtbank-bvn-update[.]example/verify",
           "round": 1,
           "always": true,
-          "ms": 6,
+          "ms": 65,
           "evidenceIds": [
             "e3"
           ]
@@ -516,7 +533,7 @@
           "target": "GTBank",
           "round": 1,
           "always": true,
-          "ms": 8,
+          "ms": 140,
           "evidenceIds": [
             "e6"
           ]
@@ -528,7 +545,7 @@
           "round": 1,
           "always": false,
           "reason": "The link claims to be GTBank; see where it really goes.",
-          "ms": 7,
+          "ms": 139,
           "evidenceIds": [
             "e5"
           ]
@@ -539,7 +556,7 @@
           "target": "message wording",
           "round": 1,
           "always": true,
-          "ms": 4,
+          "ms": 37,
           "evidenceIds": [
             "e1",
             "e2"
@@ -550,33 +567,31 @@
         "geminiCalls": 5,
         "toolRounds": 1,
         "checks": 5,
-        "ms": 13573
+        "ms": 9088
       },
-      "checkedAt": "2026-12-16T12:41:09.766Z"
+      "checkedAt": "2026-12-16T13:55:08.308Z"
     },
     "mum-new-number": {
       "verdict": "suspicious",
       "explanation": {
-        "headline": "Dis message get warning signs wey show say person fit dey impersonate your person.",
+        "headline": "Dis message get warning signs wey make am suspicious.",
         "bullets": [
           {
-            "text": "E claim say na your mummy and e use new number.",
+            "text": "E dey tell you make you keep am secret from other people.",
             "evidenceRefs": [
-              "e2",
-              "e5"
+              "e2"
             ]
           },
           {
-            "text": "E dey rush you make you send money sharp sharp and make you keep am secret.",
+            "text": "E claim say person wey you know get new number, wey be common trick.",
             "evidenceRefs": [
-              "e3",
+              "e3"
+            ]
+          },
+          {
+            "text": "E dey rush you make you send money quick quick.",
+            "evidenceRefs": [
               "e4"
-            ]
-          },
-          {
-            "text": "The phone number na valid Nigeria mobile number.",
-            "evidenceRefs": [
-              "e1"
             ]
           }
         ],
@@ -593,27 +608,27 @@
       "language": "pcm",
       "evidence": [
         {
-          "name": "New number",
-          "kind": "pattern",
-          "status": "amber",
-          "finding": "It says the sender has a new number, a common way to impersonate someone you know.",
-          "evidence": "“na this my new number”",
-          "source": "Wording of the message",
-          "id": "e2",
-          "quotes": [
-            "na this my new number"
-          ]
-        },
-        {
           "name": "Secrecy",
           "kind": "pattern",
           "status": "amber",
           "finding": "It asks you to keep it secret, which stops you checking with someone.",
           "evidence": "“No tell your papa.”",
           "source": "Wording of the message",
-          "id": "e3",
+          "id": "e2",
           "quotes": [
             "No tell your papa."
+          ]
+        },
+        {
+          "name": "New number",
+          "kind": "pattern",
+          "status": "amber",
+          "finding": "It says the sender has a new number, a common way to impersonate someone you know.",
+          "evidence": "“na this my new number.”",
+          "source": "Wording of the message",
+          "id": "e3",
+          "quotes": [
+            "na this my new number."
           ]
         },
         {
@@ -621,23 +636,11 @@
           "kind": "pattern",
           "status": "amber",
           "finding": "It rushes you with a deadline, so you act before you think.",
-          "evidence": "“sharp sharp for one urgent matter”",
+          "evidence": "“urgent matter”",
           "source": "Wording of the message",
           "id": "e4",
           "quotes": [
-            "sharp sharp for one urgent matter"
-          ]
-        },
-        {
-          "name": "Impersonation",
-          "kind": "pattern",
-          "status": "amber",
-          "finding": "It presents itself as someone it may not be.",
-          "evidence": "“Na Mummy dey talk o.”",
-          "source": "Wording of the message",
-          "id": "e5",
-          "quotes": [
-            "Na Mummy dey talk o."
+            "urgent matter"
           ]
         },
         {
@@ -655,31 +658,36 @@
       ],
       "highlights": [
         {
-          "quote": "My phone don spoil, na this my new number.",
-          "status": "red",
-          "reason": "Common family impersonation scam opener",
-          "evidenceRef": "warning-patterns",
-          "evidenceIds": [
-            "e2"
-          ]
-        },
-        {
-          "quote": "No tell your papa.",
-          "status": "red",
-          "reason": "Asks to keep transaction secret",
+          "quote": "na this my new number",
+          "status": "amber",
+          "reason": "Claims to be using a new number",
           "evidenceRef": "warning-patterns",
           "evidenceIds": [
             "e3"
           ]
         },
         {
-          "quote": "Send am to Opay 0803 000 0001.",
-          "status": "red",
-          "reason": "Asks to send money to personal account",
-          "evidenceRef": "phone-number",
+          "quote": "urgent matter",
+          "status": "amber",
+          "reason": "Creates false urgency",
+          "evidenceRef": "warning-patterns",
           "evidenceIds": [
-            "e1"
+            "e4"
           ]
+        },
+        {
+          "quote": "No tell your papa",
+          "status": "red",
+          "reason": "Asks you to keep it secret",
+          "evidenceRef": "warning-patterns",
+          "evidenceIds": [
+            "e2"
+          ]
+        },
+        {
+          "quote": "send me 15k sharp sharp",
+          "status": "red",
+          "reason": "Demands quick money transfer"
         }
       ],
       "message": {
@@ -720,20 +728,16 @@
         ],
         "patterns": [
           {
-            "type": "new_number",
-            "quote": "na this my new number"
-          },
-          {
             "type": "secrecy",
             "quote": "No tell your papa."
           },
           {
-            "type": "urgency",
-            "quote": "sharp sharp for one urgent matter"
+            "type": "new_number",
+            "quote": "na this my new number."
           },
           {
-            "type": "impersonation",
-            "quote": "Na Mummy dey talk o."
+            "type": "urgency",
+            "quote": "urgent matter"
           }
         ]
       },
@@ -746,8 +750,8 @@
           "target": "+2348030000001",
           "round": 1,
           "always": false,
-          "reason": "Check the sender's phone number reported in this urgent money request.",
-          "ms": 51,
+          "reason": "Check the phone number the reader is asked to contact urgently.",
+          "ms": 21,
           "evidenceIds": [
             "e1"
           ]
@@ -762,40 +766,45 @@
           "evidenceIds": [
             "e2",
             "e3",
-            "e4",
-            "e5"
+            "e4"
           ]
         }
       ],
       "stats": {
-        "geminiCalls": 4,
+        "geminiCalls": 3,
         "toolRounds": 1,
         "checks": 1,
-        "ms": 13428
+        "ms": 10339
       },
-      "checkedAt": "2026-12-16T12:41:09.766Z"
+      "checkedAt": "2026-12-16T13:55:08.308Z"
     },
     "job-upfront-fee": {
       "verdict": "suspicious",
       "explanation": {
-        "headline": "This job message shows warning signs that you should not ignore.",
+        "headline": "This job message shows suspicious warning signs that require caution.",
         "bullets": [
           {
-            "text": "The message asks you to pay a fee to get a job.",
+            "text": "The message demands an upfront training fee to start the job.",
             "evidenceRefs": [
               "e2"
             ]
           },
           {
-            "text": "The job offer pays a high amount with no experience needed.",
+            "text": "It offers high pay with no experience required, which is unrealistic.",
             "evidenceRefs": [
               "e3"
             ]
           },
           {
-            "text": "The WhatsApp contact number is not a valid assigned phone range.",
+            "text": "The contact phone number is not a valid assigned number.",
             "evidenceRefs": [
               "e1"
+            ]
+          },
+          {
+            "text": "It creates urgency by telling you to act today.",
+            "evidenceRefs": [
+              "e4"
             ]
           }
         ],
@@ -828,11 +837,11 @@
           "kind": "pattern",
           "status": "amber",
           "finding": "It asks for a fee to release a parcel, unlock an account, claim a prize or start a job. Scams often start this way.",
-          "evidence": "“pay a one-time training fee of ₦12,500 today”",
+          "evidence": "“pay a one-time training fee of ₦12,500”",
           "source": "Wording of the message",
           "id": "e2",
           "quotes": [
-            "pay a one-time training fee of ₦12,500 today"
+            "pay a one-time training fee of ₦12,500"
           ]
         },
         {
@@ -840,11 +849,23 @@
           "kind": "pattern",
           "status": "amber",
           "finding": "The offer is too good to be true.",
-          "evidence": "“remote data entry role paying $450 weekly, no experience needed”",
+          "evidence": "“paying $450 weekly, no experience needed”",
           "source": "Wording of the message",
           "id": "e3",
           "quotes": [
-            "remote data entry role paying $450 weekly, no experience needed"
+            "paying $450 weekly, no experience needed"
+          ]
+        },
+        {
+          "name": "Urgency",
+          "kind": "pattern",
+          "status": "amber",
+          "finding": "It rushes you with a deadline, so you act before you think.",
+          "evidence": "“today”",
+          "source": "Wording of the message",
+          "id": "e4",
+          "quotes": [
+            "today"
           ]
         },
         {
@@ -854,7 +875,7 @@
           "finding": "We couldn't confirm BrightPath Recruitment's official website, so we can't compare the links with it. Don't assume a link is theirs.",
           "evidence": "",
           "source": "Curated list and Wikidata (official website, P856)",
-          "id": "e4",
+          "id": "e5",
           "quotes": [
             "BrightPath Recruitment"
           ]
@@ -862,30 +883,26 @@
       ],
       "highlights": [
         {
-          "quote": "pay a one-time training fee of ₦12,500 today",
+          "quote": "pay a one-time training fee of ₦12,500",
           "status": "red",
-          "reason": "Asks for payment",
+          "reason": "Requires payment for a job",
           "evidenceRef": "warning-patterns",
           "evidenceIds": [
             "e2"
           ]
         },
         {
+          "quote": "shortlisted for a remote data entry role",
+          "status": "amber",
+          "reason": "Unsolicited job offer"
+        },
+        {
           "quote": "no experience needed",
           "status": "amber",
-          "reason": "Too good to be true",
+          "reason": "Often a job scam sign",
           "evidenceRef": "warning-patterns",
           "evidenceIds": [
             "e3"
-          ]
-        },
-        {
-          "quote": "+44 7700 900123",
-          "status": "amber",
-          "reason": "Foreign contact number",
-          "evidenceRef": "phone-number",
-          "evidenceIds": [
-            "e1"
           ]
         }
       ],
@@ -929,17 +946,21 @@
           }
         ],
         "requestedActions": [
-          "call_number",
-          "pay"
+          "pay",
+          "call_number"
         ],
         "patterns": [
           {
             "type": "unexpected_fee",
-            "quote": "pay a one-time training fee of ₦12,500 today"
+            "quote": "pay a one-time training fee of ₦12,500"
           },
           {
             "type": "too_good_to_be_true",
-            "quote": "remote data entry role paying $450 weekly, no experience needed"
+            "quote": "paying $450 weekly, no experience needed"
+          },
+          {
+            "type": "urgency",
+            "quote": "today"
           }
         ]
       },
@@ -952,9 +973,9 @@
           "target": "BrightPath Recruitment",
           "round": 1,
           "always": true,
-          "ms": 911,
+          "ms": 994,
           "evidenceIds": [
-            "e4"
+            "e5"
           ]
         },
         {
@@ -963,8 +984,8 @@
           "target": "+447700900123",
           "round": 1,
           "always": false,
-          "reason": "Verify the phone number the reader is asked to call for the job.",
-          "ms": 2,
+          "reason": "Picked by the agent.",
+          "ms": 3,
           "evidenceIds": [
             "e1"
           ]
@@ -975,20 +996,21 @@
           "target": "message wording",
           "round": 1,
           "always": true,
-          "ms": 0,
+          "ms": 1,
           "evidenceIds": [
             "e2",
-            "e3"
+            "e3",
+            "e4"
           ]
         }
       ],
       "stats": {
-        "geminiCalls": 4,
+        "geminiCalls": 5,
         "toolRounds": 1,
         "checks": 2,
-        "ms": 12883
+        "ms": 13861
       },
-      "checkedAt": "2026-12-16T12:41:09.766Z"
+      "checkedAt": "2026-12-16T13:55:08.308Z"
     }
   }
 }
