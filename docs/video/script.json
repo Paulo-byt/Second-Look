@@ -1,0 +1,67 @@
+{
+  "voice": "am_michael",
+  "speed": 1.15,
+  "note": "Voice-over and captions for the Phase 5A demo video. `text` is what the captions show (the script, word for word). `say` (optional) is how Kokoro should pronounce it. `|` in `text` marks a caption card break inside a sentence. `gapAfter` is the silence after a sentence, in seconds at speed 1.0 (divided by `speed`, so pauses tighten with the voice).",
+  "scenes": [
+    {
+      "id": "S1",
+      "sentences": [
+        { "text": "A parcel fee.", "gapAfter": 0.35 },
+        { "text": "A link.", "gapAfter": 0.35 },
+        { "text": "Twelve hours to pay.", "gapAfter": 0.7 },
+        { "text": "It looks real.", "gapAfter": 0.45 },
+        { "text": "Is it?", "gapAfter": 0 }
+      ],
+      "cards": ["A parcel fee. A link. Twelve hours to pay.", "It looks real. Is it?"]
+    },
+    {
+      "id": "S2",
+      "sentences": [
+        { "text": "Most checkers guess.", "gapAfter": 0.5 },
+        { "text": "Second Look verifies: an AI agent checks what a message claims | against real sources, and shows you the evidence.", "gapAfter": 0 }
+      ]
+    },
+    {
+      "id": "S3",
+      "sentences": [
+        { "text": "DHL's real website is dhl.com; this link isn't.", "say": "DHL's real website is D H L dot com; this link isn't.", "gapAfter": 0.55 },
+        { "text": "Google flags it as phishing.", "gapAfter": 0.5 },
+        { "text": "The domain hides the brand name.", "gapAfter": 0.6 },
+        { "text": "Every red flag is a verified fact, with its source.", "gapAfter": 0.6 },
+        { "text": "Then: exactly what to do.", "gapAfter": 0 }
+      ]
+    },
+    {
+      "id": "S4",
+      "sentences": [
+        { "text": "Not every scam has a link.", "gapAfter": 0.55 },
+        { "text": "When there's nothing to verify, Second Look doesn't pretend.", "gapAfter": 0.5 },
+        { "text": "It gives you the one check that settles it, | in your language.", "gapAfter": 0 }
+      ]
+    },
+    {
+      "id": "S5",
+      "sentences": [
+        { "text": "No app to install.", "gapAfter": 0.5 },
+        { "text": "Forward any suspicious message to the Telegram bot, | and get the same evidence in seconds.", "gapAfter": 0 }
+      ]
+    },
+    {
+      "id": "S6",
+      "sentences": [
+        { "text": "The agent picks the checks, but code decides the verdict, | so the AI can't talk itself into calling a scam safe.", "gapAfter": 0.6 },
+        { "text": "In our test, it flagged six of six real phishing links.", "gapAfter": 0.45 },
+        { "text": "Google's list had four.", "gapAfter": 0 }
+      ]
+    },
+    {
+      "id": "S7",
+      "sentences": [
+        { "text": "Second Look.", "gapAfter": 0.6 },
+        { "text": "Don't guess.", "gapAfter": 0.35 },
+        { "text": "Take a second look.", "gapAfter": 0 }
+      ],
+      "cards": ["Second Look.", "Don't guess. Take a second look."]
+    }
+  ]
+}

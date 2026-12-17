@@ -1,0 +1,13 @@
+{
+ "start": 23.8,
+ "rampFrom": 30.4,
+ "rampTo": 31.0,
+ "fastEnd": 34.6,
+ "frames": 265,
+ "replyAt": 66,
+ "expandAt": 144,
+ "size": [
+  576,
+  1140
+ ]
+}

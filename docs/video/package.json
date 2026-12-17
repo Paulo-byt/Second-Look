@@ -1,0 +1,23 @@
+{
+  "name": "second-look-demo-video",
+  "private": true,
+  "type": "module",
+  "description": "Phase 5A demo video: Remotion composition, capture and audio scripts. Not part of the app.",
+  "scripts": {
+    "studio": "remotion studio src/index.tsx",
+    "render": "remotion render src/index.tsx Demo out/raw.mp4 --concurrency=1"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.550",
+    "@remotion/google-fonts": "4.0.550",
+    "playwright-core": "1.65.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.550",
+    "uqr": "0.1.3"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "typescript": "^5"
+  }
+}

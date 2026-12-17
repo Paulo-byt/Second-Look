@@ -1,0 +1,91 @@
+1
+00:00:00,800 --> 00:00:04,900
+A parcel fee. A link. Twelve hours to pay.
+
+2
+00:00:04,900 --> 00:00:07,000
+It looks real. Is it?
+
+3
+00:00:07,700 --> 00:00:09,267
+Most checkers guess.
+
+4
+00:00:09,267 --> 00:00:13,300
+Second Look verifies: an AI agent checks what a message claims
+
+5
+00:00:13,300 --> 00:00:16,600
+against real sources, and shows you the evidence.
+
+6
+00:00:21,333 --> 00:00:26,100
+DHL's real website is dhl.com; this link isn't.
+
+7
+00:00:26,100 --> 00:00:28,033
+Google flags it as phishing.
+
+8
+00:00:28,033 --> 00:00:30,367
+The domain hides the brand name.
+
+9
+00:00:30,367 --> 00:00:34,033
+Every red flag is a verified fact, with its source.
+
+10
+00:00:34,033 --> 00:00:35,800
+Then: exactly what to do.
+
+11
+00:00:38,100 --> 00:00:40,067
+Not every scam has a link.
+
+12
+00:00:40,067 --> 00:00:43,767
+When there's nothing to verify, Second Look doesn't pretend.
+
+13
+00:00:43,767 --> 00:00:45,733
+It gives you the one check that settles it,
+
+14
+00:00:45,733 --> 00:00:47,100
+in your language.
+
+15
+00:00:47,667 --> 00:00:49,300
+No app to install.
+
+16
+00:00:49,300 --> 00:00:52,033
+Forward any suspicious message to the Telegram bot,
+
+17
+00:00:52,033 --> 00:00:54,700
+and get the same evidence in seconds.
+
+18
+00:00:55,633 --> 00:00:59,000
+The agent picks the checks, but code decides the verdict,
+
+19
+00:00:59,000 --> 00:01:03,000
+so the AI can't talk itself into calling a scam safe.
+
+20
+00:01:03,000 --> 00:01:06,633
+In our test, it flagged six of six real phishing links.
+
+21
+00:01:06,633 --> 00:01:08,167
+Google's list had four.
+
+22
+00:01:10,000 --> 00:01:11,367
+Second Look.
+
+23
+00:01:11,367 --> 00:01:13,733
+Don't guess. Take a second look.

@@ -43,3 +43,18 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# demo video (docs/video): only the script, captions and composition source are committed
+*.mp4
+*.mov
+*.m4a
+*.wav
+*.webm
+/docs/video/node_modules/
+/docs/video/out/
+/docs/video/public/
+/docs/video/capture/frames/
+/docs/video/voice-samples/
+/docs/video/*.png
+/docs/video/capture/*.log
+/docs/video/capture/*-log.json
