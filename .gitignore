@@ -44,17 +44,30 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# Video and audio files, in any folder, in any letter case (patterns are case-insensitive on
+# purpose: git matches case-sensitively when core.ignorecase is false, e.g. on Linux).
+# Never commit raw recordings; they can hold personal data.
+*.[mM][pP]4
+*.[mM]4[vV]
+*.[mM][oO][vV]
+*.[aA][vV][iI]
+*.[mM][kK][vV]
+*.[wW][eE][bB][mM]
+*.[wW][aA][vV]
+*.[mM]4[aA]
+*.[mM][pP]3
+*.[aA][aA][cC]
+*.[fF][lL][aA][cC]
+*.[oO][gG][gG]
+*.[oO][pP][uU][sS]
+*.[aA][iI][fF][fF]
+
 # demo video (docs/video): only the script, captions and composition source are committed
-*.mp4
-*.mov
-*.m4a
-*.wav
-*.webm
-/docs/video/node_modules/
-/docs/video/out/
-/docs/video/public/
-/docs/video/capture/frames/
-/docs/video/voice-samples/
-/docs/video/*.png
-/docs/video/capture/*.log
-/docs/video/capture/*-log.json
+/docs/[Vv]ideo/node_modules/
+/docs/[Vv]ideo/out/
+/docs/[Vv]ideo/public/
+/docs/[Vv]ideo/capture/frames/
+/docs/[Vv]ideo/voice-samples/
+/docs/[Vv]ideo/*.[pP][nN][gG]
+/docs/[Vv]ideo/capture/*.log
+/docs/[Vv]ideo/capture/*-log.json
